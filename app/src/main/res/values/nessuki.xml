@@ -2,6 +2,6 @@
     <!-- ANZ -->
     <string name="app_name" translatable="false">Nessuki</string>
     <string name="onboarding_storage_action_create_folder">Crear carpeta de Nessuki</string>
-    <string name="action_add_repo_message">A?ade un repositorio a Nessuki con una URL que termine en index.min.json.</string>
+    <string name="action_add_repo_message">Añade un repositorio a Nessuki con una URL que termine en index.min.json.</string>
     <string name="download_queue_size_warning">Las descargas masivas pueden ralentizar las fuentes o bloquear el acceso de Nessuki.</string>
 </resources>

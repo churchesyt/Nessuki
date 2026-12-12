@@ -54,7 +54,7 @@ internal object AnimeTosho {
     private val release = Regex("/view/[0-9]+")
     private val file = Regex("/file/[A-Za-z0-9._%-]+")
     private val track = Regex("/download/[0-9]+/subs/file/[0-9]+")
-    private val spanish = Regex("""(?i)\b(spa|es|esp|espa?ol|spanish|latino|castellano)\b""")
+    private val spanish = Regex("""(?i)\b(spa|es|esp|español|spanish|latino|castellano)\b""")
 
     fun parse(html: String, search: Boolean, episode: Double): List<Link> {
         val doc = Jsoup.parse(html)

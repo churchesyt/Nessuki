@@ -287,14 +287,14 @@
     <!-- Discord Social SDK -->
     <string name="connections_discord_info_official">Connect your Discord account via official Discord OAuth2 (PKCE). Your tokens are stored locally and %s does not share them anywhere else.</string>
     <string name="discord_oauth_connecting">Connecting with Discord…</string>
-    <string name="nessuki_auto_manager">Autom?tico (1DM o ADM)</string>
-    <string name="nessuki_internal_fallback">Gestor externo no disponible. Se usar? el gestor de Nessuki.</string>
-    <string name="tosho_search">Buscar subt?tulos en AnimeTosho</string>
+    <string name="nessuki_auto_manager">Automático (1DM o ADM)</string>
+    <string name="nessuki_internal_fallback">Gestor externo no disponible. Se usará el gestor de Nessuki.</string>
+    <string name="tosho_search">Buscar subtítulos en AnimeTosho</string>
     <string name="tosho_hint">Serie o episodio</string>
-    <string name="tosho_episode">AnimeTosho ? Episodio %1$s</string>
-    <string name="tosho_empty">Sin resultados o sin pistas de texto. Prueba otra versi?n.</string>
-    <string name="tosho_error">No se pudo abrir el resultado. Comprueba la conexi?n o prueba otra pista.</string>
+    <string name="tosho_episode">AnimeTosho · Episodio %1$s</string>
+    <string name="tosho_empty">Sin resultados o sin pistas de texto. Prueba otra versión.</string>
+    <string name="tosho_error">No se pudo abrir el resultado. Comprueba la conexión o prueba otra pista.</string>
     <string name="tosho_search_button">Buscar</string>
-    <string name="tosho_back">Atr?s</string>
+    <string name="tosho_back">Atrás</string>
     <string name="tosho_close">Cerrar</string>
 </resources>
