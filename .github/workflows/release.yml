@@ -2,13 +2,22 @@ name: Nessuki Release
 
 on:
   workflow_dispatch:
+    inputs:
+      reuse_run:
+        description: 'Optional successful Nessuki Release run ID. Leave empty for a new build.'
+        required: false
+        type: string
+
+concurrency:
+  group: nessuki-public-release
+  cancel-in-progress: false
 
 permissions:
   contents: read
 
 jobs:
   signed-apk:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && inputs.reuse_run == ''
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -47,3 +56,79 @@ jobs:
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 14
+
+  publish:
+    needs: signed-apk
+    if: >-
+      always() && !cancelled() && github.ref == 'refs/heads/main' &&
+      (needs.signed-apk.result == 'success' ||
+      (needs.signed-apk.result == 'skipped' && inputs.reuse_run != ''))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_REPO: ${{ github.repository }}
+      SOURCE_RUN: ${{ inputs.reuse_run || github.run_id }}
+    steps:
+      - name: Identify the signed build
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_RUN" =~ ^[0-9]+$ ]]
+          run=$(gh api "repos/$GH_REPO/actions/runs/$SOURCE_RUN")
+          jq -e --arg repo "$GH_REPO" '
+            .path == ".github/workflows/release.yml" and
+            .head_repository.full_name == $repo and .head_branch == "main" and
+            .event == "workflow_dispatch"
+          ' <<< "$run" >/dev/null
+          if [[ "$SOURCE_RUN" != "$GITHUB_RUN_ID" ]]; then
+            jq -e '.conclusion == "success"' <<< "$run" >/dev/null
+          fi
+          jq -r '"sha=\(.head_sha)", "number=\(.run_number)"' <<< "$run" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          name: Nessuki-release
+          path: apks
+          github-token: ${{ github.token }}
+          run-id: ${{ env.SOURCE_RUN }}
+      - name: Verify APKs and checksums
+        id: verify
+        env:
+          BUILD_NUMBER: ${{ steps.source.outputs.number }}
+        run: |
+          set -euo pipefail
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          mkdir files
+          shopt -s nullglob
+          apks=(apks/*.apk)
+          (( ${#apks[@]} > 0 ))
+          for apk in "${apks[@]}"; do
+            cert=$("$tools/apksigner" verify --print-certs "$apk" | awk '/Signer #1 certificate SHA-256 digest:/ {print $NF}')
+            [[ -n "$cert" && "$cert" == "${signer:-$cert}" ]]
+            signer="$cert"
+            info=$("$tools/aapt" dump badging "$apk")
+            grep -q "^package: name='app\.nessuki' " <<< "$info"
+            version=$(sed -n "s/^package: .*versionName='\([^']*\)'.*/\1/p" <<< "$info")
+            [[ "$version" =~ ^[0-9A-Za-z._-]+$ && "$version" == "${previous:-$version}" ]]
+            previous="$version"
+            filename=$(basename "$apk")
+            cp "$apk" "files/Nessuki-v$version-${filename#app-}"
+          done
+          (cd files && sha256sum *.apk > SHA256SUMS.txt)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=nessuki-v$version-$BUILD_NUMBER" >> "$GITHUB_OUTPUT"
+      - name: Publish signed release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.verify.outputs.tag }}
+          VERSION: ${{ steps.verify.outputs.version }}
+          SHA: ${{ steps.source.outputs.sha }}
+        run: |
+          set -euo pipefail
+          gh release create "$TAG" files/*.apk files/SHA256SUMS.txt \
+            --target "$SHA" --title "Nessuki v$VERSION" \
+            --notes "Para Android ARM64 elige el APK arm64-v8a. Si desconoces la arquitectura de tu dispositivo, elige universal. Compilación firmada: https://github.com/$GH_REPO/actions/runs/$SOURCE_RUN"
