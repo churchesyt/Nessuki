@@ -137,6 +137,10 @@ jobs:
           SHA: ${{ steps.source.outputs.sha }}
         run: |
           set -euo pipefail
+          if ! gh api "repos/$GH_REPO/git/ref/tags/$TAG" > /dev/null 2>&1; then
+            gh api "repos/$GH_REPO/git/refs" -f ref="refs/tags/$TAG" -f sha="$SHA" > /dev/null
+          fi
+          [[ "$(gh api "repos/$GH_REPO/git/ref/tags/$TAG" --jq .object.sha)" == "$SHA" ]]
           gh release create "$TAG" files/*.apk files/SHA256SUMS.txt \
-            --target "$SHA" --title "Nessuki v$VERSION" \
+            --verify-tag --title "Nessuki v$VERSION" \
             --notes "Para Android ARM64 elige el APK arm64-v8a. Si desconoces la arquitectura de tu dispositivo, elige universal. Compilación firmada: https://github.com/$GH_REPO/actions/runs/$SOURCE_RUN"
