@@ -1,0 +1,200 @@
+name: Official Release
+on:
+  push:
+    branches:
+      - master
+    tags:
+      - 'v*'
+    paths-ignore:
+      - '**.md'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  build-release:
+    name: Build & Public Release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Clone repo
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          java-version: 17
+          distribution: temurin
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Run Code Analysis (Detekt)
+        run: ./gradlew detekt --no-daemon
+
+      - name: Bump Version
+        run: ./scripts/bump_version.sh
+
+      - name: Commit and Push Version Bump
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/build.gradle.kts
+          git commit -m "chore: bump version to ${{ env.NEW_VN }}"
+          git push origin master
+
+      - name: Build Release APK
+        run: ./gradlew assembleRelease -Pinclude-telemetry=false -Penable-updater=true --no-daemon
+        env:
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+
+      - name: Rename APK
+        run: |
+          VERSION="${{ env.NEW_VN }}"
+          cd app/build/outputs/apk/release/
+          for f in *.apk; do
+            mv "$f" "AniZen-v$VERSION-$f"
+          done
+
+      - name: Generate Detailed Context for AI
+        run: |
+          # Get the previous tag
+          PREV_TAG=$(git describe --tags --abbrev=0 2>/dev/null || echo "")
+          if [ -z "$PREV_TAG" ]; then
+            RANGE="-n 10"
+          else
+            RANGE="$PREV_TAG..HEAD"
+          fi
+          
+          mkdir -p .github/ai
+          # 1. Get commits (subjects and bodies)
+          git log $RANGE --pretty=format:"- %s%n%b" | grep -v "chore: bump version" > .github/ai/commits.txt || echo "New version release." > .github/ai/commits.txt
+          
+          # 2. Get file change statistics
+          git diff --stat $RANGE > .github/ai/files.txt
+          
+          # 3. Get actual code diff (capped at 200 lines for stability)
+          git diff -U1 $RANGE | head -n 200 > .github/ai/diff.txt
+
+      - name: Format Changelog with Gemini AI
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          COMMITS=$(cat .github/ai/commits.txt)
+          FILES=$(cat .github/ai/files.txt)
+          DIFF=$(cat .github/ai/diff.txt)
+          
+          cat > .github/ai/full_prompt.txt <<EOF
+          You are an excited team member of AniZen! Write a friendly and hyped 'Changelog' for our fans. 
+          Summarize WHAT IS NEW and WHAT CHANGED based on the commits and diff below.
+          Use emojis like 🚀, ✨, and 🛠️. Group into 'What's New', 'Fixed', and 'Polished'.
+          CRITICAL: Do NOT mention technical terms like 'code', 'commits', or 'diff'. Focus on improvements!
+          If the diff is truncated, rely on the commit history to tell the story.
+          
+          NEW CHANGES:
+          COMMITS:
+          $COMMITS
+
+          FILE STATS:
+          $FILES
+          
+          DIFF SNIPPET:
+          $DIFF
+          EOF
+          
+          PAYLOAD=$(jq -n \
+            --rawfile prompt .github/ai/full_prompt.txt \
+            '{
+              contents: [{parts: [{text: $prompt}]}],
+              generationConfig: {temperature: 0.7, maxOutputTokens: 1024}
+            }')
+          
+          MODELS=("gemini-4-hydrogen" "gemini-2.5-flash" "gemini-2.5-flash-lite" "gemini-3.5-flash-lite" "gemini-flash-latest" "gemini-flash-lite-latest")
+          SUMMARY=""
+          for MODEL in "${MODELS[@]}"; do
+            echo "Requesting AI summary from Gemini ($MODEL)..."
+            RESPONSE=$(curl --max-time 20 -s -X POST "https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=$GEMINI_API_KEY" \
+              -H "Content-Type: application/json" \
+              -d "$PAYLOAD" || true)
+            
+            PARSED=$(echo "$RESPONSE" | jq -r '.candidates[0].content.parts[0].text // empty' 2>/dev/null || true)
+            if [ -n "$PARSED" ] && [ "$PARSED" != "null" ]; then
+              SUMMARY="$PARSED"
+              echo "Successfully generated changelog using $MODEL."
+              break
+            else
+              echo "Model $MODEL failed or timed out. Trying next fallback..."
+            fi
+          done
+          
+          if [ -z "$SUMMARY" ] || [ "$SUMMARY" == "null" ]; then
+            SUMMARY="We've made some secret improvements under the hood to make your experience better! ✨"
+          fi
+          
+          echo "CHANGELOG<<EOF" >> $GITHUB_ENV
+          echo "$SUMMARY" >> $GITHUB_ENV
+          echo "EOF" >> $GITHUB_ENV
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v1
+        with:
+          tag_name: v${{ env.NEW_VN }}
+          name: AniZen Release v${{ env.NEW_VN }}
+          files: app/build/outputs/apk/release/*.apk
+          draft: false
+          prerelease: false
+          generate_release_notes: false
+          body: |
+            ## 🚀 AniZen v${{ env.NEW_VN }}
+            
+            ${{ env.CHANGELOG }}
+            
+            ---
+            **📥 Download:** Choose the `arm64-v8a` version for your phone.
+
+      - name: Send Announcement to Discord
+        if: success()
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+        run: |
+          # Define clean links for Markdown
+          RELEASE_URL="https://github.com/salmanbappi/AniZen/releases/tag/v${{ env.NEW_VN }}"
+          COMMIT_URL="${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}"
+          
+          EMBED_TITLE="🚀 AniZen Official Release (v${{ env.NEW_VN }})"
+          EMBED_DESC=$(cat <<EOF
+          ${{ env.CHANGELOG }}
+
+          ---
+          **📥 [Download Release APK]($RELEASE_URL)**
+          **🔗 [View Release Details]($RELEASE_URL)**
+          EOF
+          )
+
+          # Encode using jq for a clean Discord Embed payload
+          PAYLOAD=$(jq -n \
+            --arg title "$EMBED_TITLE" \
+            --arg desc "$EMBED_DESC" \
+            '{
+              embeds: [{
+                title: $title,
+                description: $desc,
+                color: 16763904
+              }]
+            }')
+          
+          curl -X POST -H "Authorization: Bot $DISCORD_BOT_TOKEN" \
+               -H "Content-Type: application/json" \
+               -d "$PAYLOAD" \
+               https://discord.com/api/v10/channels/1482254131417845821/messages
