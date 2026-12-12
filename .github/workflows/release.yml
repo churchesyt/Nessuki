@@ -102,17 +102,25 @@ jobs:
         run: |
           set -euo pipefail
           tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          analyzer="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
           mkdir files
           shopt -s nullglob
           apks=(apks/*.apk)
           (( ${#apks[@]} > 0 ))
           for apk in "${apks[@]}"; do
-            cert=$("$tools/apksigner" verify --print-certs "$apk" | awk '/Signer #1 certificate SHA-256 digest:/ {print $NF}')
-            [[ -n "$cert" && "$cert" == "${signer:-$cert}" ]]
+            echo "Checking $apk"
+            report=$("$tools/apksigner" verify --print-certs "$apk")
+            cert=$(awk '/^Signer .*certificate SHA-256 digest:/ {print $NF}' <<< "$report")
+            if [[ ! "$cert" =~ ^[a-fA-F0-9]{64}$ || "$cert" != "${signer:-$cert}" ]]; then
+              echo "::error::Missing or inconsistent signer certificate"
+              echo "$report" | grep 'SHA-256' || true
+              exit 1
+            fi
             signer="$cert"
-            info=$("$tools/aapt" dump badging "$apk")
-            grep -q "^package: name='app\.nessuki' " <<< "$info"
-            version=$(sed -n "s/^package: .*versionName='\([^']*\)'.*/\1/p" <<< "$info")
+            package=$("$analyzer" manifest application-id "$apk")
+            version=$("$analyzer" manifest version-name "$apk")
+            echo "Package $package, version $version"
+            [[ "$package" == 'app.nessuki' ]]
             [[ "$version" =~ ^[0-9A-Za-z._-]+$ && "$version" == "${previous:-$version}" ]]
             previous="$version"
             filename=$(basename "$apk")
