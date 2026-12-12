@@ -110,7 +110,7 @@ jobs:
           for apk in "${apks[@]}"; do
             echo "Checking $apk"
             report=$("$tools/apksigner" verify --print-certs "$apk")
-            cert=$(awk '/^Signer .*certificate SHA-256 digest:/ {print $NF}' <<< "$report")
+            cert=$(awk '/Signer.*certificate SHA-256 digest:/ {print $NF}' <<< "$report" | sort -u)
             if [[ ! "$cert" =~ ^[a-fA-F0-9]{64}$ || "$cert" != "${signer:-$cert}" ]]; then
               echo "::error::Missing or inconsistent signer certificate"
               echo "$report" | grep 'SHA-256' || true
