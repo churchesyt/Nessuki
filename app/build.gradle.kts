@@ -68,8 +68,10 @@ android {
         }
         // ANZ <--
 
-        versionCode = 726
-        versionName = "0.6.3"
+        // ANZ -->
+        versionCode = 727
+        versionName = "0.6.4"
+        // ANZ <--
 
         manifestPlaceholders["author"] = "@salmanbappi"
 
@@ -172,6 +174,10 @@ android {
             include(*abis.toTypedArray())
         }
     }
+
+    // ANZ -->
+    androidResources.ignoreAssetsPatterns.add("client_secrets.json")
+    // ANZ <--
 
     packaging {
         jniLibs {
@@ -442,7 +448,10 @@ dependencies {
     implementation(sylibs.composeRatingbar)
 
     // Google drive
+    // ANZ -->
     implementation(sylibs.google.api.services.drive)
+    implementation("com.google.android.gms:play-services-auth:21.3.0")
+    // ANZ <--
 
     // ZXing Android Embedded
     implementation(sylibs.zxing.android.embedded)

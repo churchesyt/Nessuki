@@ -32,18 +32,21 @@ import java.io.File
 internal fun ToshoDialog(
     title: String,
     number: Double,
+    initialSeason: Int,
     dismiss: () -> Unit,
     load: (File, String) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val cache = LocalContext.current.cacheDir
     var query by remember { mutableStateOf(title) }
+    var season by remember { mutableStateOf(initialSeason.toString()) }
     var history by remember { mutableStateOf(emptyList<List<AnimeTosho.Link>>()) }
     var rows by remember { mutableStateOf(emptyList<AnimeTosho.Link>()) }
     var busy by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     fun open(link: AnimeTosho.Link?) {
         if (busy || (link == null && query.isBlank())) return
+        val selected = season.toIntOrNull() ?: return
         busy = true
         failed = false
         scope.launch {
@@ -51,7 +54,7 @@ internal fun ToshoDialog(
                 if (link != null && AnimeTosho.isTrack(link)) {
                     load(AnimeTosho.download(cache, link), link.label)
                 } else {
-                    val next = AnimeTosho.list(query, link, number)
+                    val next = AnimeTosho.list(query, link, number, selected)
                     history = if (link == null) emptyList() else history + listOf(rows)
                     rows = next
                 }
@@ -71,6 +74,19 @@ internal fun ToshoDialog(
         text = {
             LazyColumn(Modifier.heightIn(max = 360.dp)) {
                 item {
+                    OutlinedTextField(
+                        value = season,
+                        label = { Text(stringResource(AMR.strings.tosho_season)) },
+                        enabled = !busy,
+                        singleLine = true,
+                        onValueChange = {
+                            if (it.isEmpty() || it.toIntOrNull() in 1..99) {
+                                season = it
+                                rows = emptyList()
+                                history = emptyList()
+                            }
+                        },
+                    )
                     Row {
                         OutlinedTextField(
                             value = query,
@@ -79,13 +95,14 @@ internal fun ToshoDialog(
                             singleLine = true,
                             modifier = Modifier.weight(1f),
                         )
-                        TextButton(onClick = { open(null) }, enabled = !busy && query.isNotBlank()) {
+                        TextButton(onClick = { open(null) }, enabled = !busy && query.isNotBlank() && season.isNotEmpty()) {
                             Text(stringResource(AMR.strings.tosho_search_button))
                         }
                     }
                     when {
                         busy -> LinearProgressIndicator(Modifier.fillMaxWidth())
                         failed -> Text(stringResource(AMR.strings.tosho_error))
+                        rows.isEmpty() && history.isNotEmpty() -> Text(stringResource(AMR.strings.tosho_no_files))
                         rows.isEmpty() -> Text(stringResource(AMR.strings.tosho_empty))
                     }
                 }

@@ -57,3 +57,11 @@ class SetAnimeViewerFlags(
         return this.times(hex.pow(zeros)).toLong()
     }
 }
+
+// ANZ -->
+fun Anime.effectiveIntroLength(defaultSeconds: Int): Int = when {
+    skipIntroDisable -> 0
+    skipIntroLength > 0 -> skipIntroLength
+    else -> defaultSeconds
+}
+// ANZ <--

@@ -21,7 +21,11 @@ class SyncPreferences(
     fun syncInterval() = preferenceStore.getInt("sync_interval", 0)
     fun syncService() = preferenceStore.getInt("sync_service", 0)
 
+    // ANZ -->
+    fun driveEmail() = preferenceStore.getString(Preference.appStateKey("nessuki_drive_email"), "")
+
     fun googleDriveAccessToken() = preferenceStore.getString(
+        // ANZ <--
         Preference.appStateKey("google_drive_access_token"),
         "",
     )

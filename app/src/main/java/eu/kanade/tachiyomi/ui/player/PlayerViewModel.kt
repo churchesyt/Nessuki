@@ -29,6 +29,7 @@ import android.util.LruCache
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import android.graphics.Bitmap
+import eu.kanade.domain.anime.interactor.effectiveIntroLength
 import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
 import eu.kanade.tachiyomi.animesource.model.ThumbnailInfo
 import eu.kanade.tachiyomi.animesource.model.TileInfo
@@ -511,10 +512,6 @@ class PlayerViewModel @JvmOverloads constructor(
             .launchIn(viewModelScope)
         // ANZ <--
 
-        mpv.propFlow<Long>("user-data/current-anime/intro-length")
-            .filterNotNull()
-            .onEach(::setAnimeSkipIntroLength)
-            .launchIn(viewModelScope)
 
         mpv.propFlow<MPVNode>("track-list")
             .filterNotNull()
@@ -546,7 +543,6 @@ class PlayerViewModel @JvmOverloads constructor(
         }
         // ANK <--
         // ANZ -->
-        mpv.setPropertyInt("user-data/current-anime/intro-length", getAnimeSkipIntroLength())
         viewModelScope.launch(Dispatchers.IO) {
             for (targetSpeed in speedChannel) {
                 synchronized(mpvLifecycleLock) {
@@ -1379,7 +1375,15 @@ class PlayerViewModel @JvmOverloads constructor(
                         step = step.toInt(),
                         nameFormat = nameFormat,
                         title = title,
-                        onChange = { mpv.setPropertyInt(pickerProperty, it) },
+                        // ANZ -->
+                        onChange = { value ->
+                            mpv.setPropertyInt(pickerProperty, value)
+                            // Only a confirmed picker value may disable the intro button.
+                            if (pickerProperty == "user-data/current-anime/intro-length") {
+                                setAnimeSkipIntroLength(value.toLong())
+                            }
+                        },
+                        // ANZ <--
                         onDismissRequest = { showDialog(Dialogs.None) },
                     ),
                 )
@@ -1829,6 +1833,7 @@ class PlayerViewModel @JvmOverloads constructor(
             getAnimeWithEdits(animeId)?.let { refreshed ->
                 _currentAnime.update { _ -> refreshed }
                 animeTitle.update { _ -> refreshed.title }
+                mpv.setPropertyInt("user-data/current-anime/intro-length", getAnimeSkipIntroLength())
             }
             // ANZ <--
             return Pair(defaultResult, Result.success(true))
@@ -2795,14 +2800,9 @@ class PlayerViewModel @JvmOverloads constructor(
      */
     private fun getAnimeSkipIntroLength(): Int {
         val default = gesturePreferences.defaultIntroLength().get()
-        val anime = anime ?: return default
-        val skipIntroLength = anime.skipIntroLength
-        val skipIntroDisable = anime.skipIntroDisable
-        return when {
-            skipIntroDisable -> 0
-            skipIntroLength <= 0 -> default
-            else -> anime.skipIntroLength
-        }
+        // ANZ -->
+        return anime?.effectiveIntroLength(default) ?: default
+        // ANZ <--
     }
 
     /**
@@ -2810,14 +2810,16 @@ class PlayerViewModel @JvmOverloads constructor(
      */
     fun setAnimeSkipIntroLength(skipIntroLength: Long) {
         val anime = anime ?: return
-        if (!anime.favorite) return
-        // Skip unnecessary database operation
+        // ANZ -->
+        if (skipIntroLength !in 0L..255L) return
+        // ANZ <--
         if (skipIntroLength == getAnimeSkipIntroLength().toLong()) return
         viewModelScope.launchIO {
             setAnimeViewerFlags.awaitSetSkipIntroLength(anime.id, skipIntroLength)
             // ANZ -->
             // Re-attach the edit overlay, otherwise this refresh reverts the title to the original.
-            _currentAnime.update { _ -> getAnimeWithEdits(anime.id) }
+            val refreshed = getAnimeWithEdits(anime.id)
+            _currentAnime.update { if (it?.id == anime.id) refreshed ?: it else it }
             // ANZ <--
         }
     }

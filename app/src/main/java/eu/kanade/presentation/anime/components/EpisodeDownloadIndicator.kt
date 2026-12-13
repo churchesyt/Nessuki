@@ -18,6 +18,7 @@ import androidx.compose.material3.ProgressIndicatorDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,19 +37,25 @@ import eu.kanade.presentation.components.DropdownMenu
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.download.model.Download
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.ank.AMR
 import tachiyomi.presentation.core.components.material.IconButtonTokens
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.secondaryItemAlpha
 import java.math.BigDecimal
 import java.math.RoundingMode
 
-enum class EpisodeDownloadAction {
-    START,
-    START_NOW,
-    CANCEL,
-    DELETE,
-    SHOW_QUALITIES,
+// ANZ -->
+sealed interface EpisodeDownloadAction {
+    data object START : EpisodeDownloadAction
+    data object START_NOW : EpisodeDownloadAction
+    data object CANCEL : EpisodeDownloadAction
+    data object DELETE : EpisodeDownloadAction
+    data object SHOW_QUALITIES : EpisodeDownloadAction
+    data object CREATE_FOLDER : EpisodeDownloadAction
+    data object DELETE_EMPTY_FOLDER : EpisodeDownloadAction
+    class CheckEmptyFolder(val respond: (Boolean) -> Unit) : EpisodeDownloadAction
 }
+// ANZ <--
 
 @Composable
 fun EpisodeDownloadIndicator(
@@ -96,18 +103,54 @@ private fun NotDownloadedIndicator(
     modifier: Modifier = Modifier,
     onClick: (EpisodeDownloadAction) -> Unit,
 ) {
+    // ANZ -->
+    var showActions by remember { mutableStateOf(false) }
     Box(
         modifier = modifier
             .size(IconButtonTokens.StateLayerSize)
             .commonClickable(
                 enabled = enabled,
                 hapticFeedback = LocalHapticFeedback.current,
-                onLongClick = { onClick(EpisodeDownloadAction.SHOW_QUALITIES) },
+                onLongClick = { showActions = true },
+                // ANZ <--
                 onClick = { onClick(EpisodeDownloadAction.START) },
             )
             .secondaryItemAlpha(),
         contentAlignment = Alignment.Center,
     ) {
+        // ANZ -->
+        if (showActions) {
+            var emptyFolder by remember { mutableStateOf(false) }
+            LaunchedEffect(Unit) {
+                onClick(EpisodeDownloadAction.CheckEmptyFolder { emptyFolder = it })
+            }
+            DropdownMenu(expanded = true, onDismissRequest = { showActions = false }) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(AMR.strings.nessuki_quality)) },
+                    onClick = {
+                        showActions = false
+                        onClick(EpisodeDownloadAction.SHOW_QUALITIES)
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(AMR.strings.nessuki_folder)) },
+                    onClick = {
+                        showActions = false
+                        onClick(EpisodeDownloadAction.CREATE_FOLDER)
+                    },
+                )
+                if (emptyFolder) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(MR.strings.action_delete)) },
+                        onClick = {
+                            showActions = false
+                            onClick(EpisodeDownloadAction.DELETE_EMPTY_FOLDER)
+                        },
+                    )
+                }
+            }
+        }
+        // ANZ <--
         Icon(
             painter = painterResource(R.drawable.ic_download_item_24dp),
             contentDescription = stringResource(MR.strings.manga_download),

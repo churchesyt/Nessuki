@@ -63,7 +63,9 @@ class AnilistApi(val client: OkHttpClient, interceptor: AnilistInterceptor) {
                 putJsonObject("variables") {
                     put("animeId", track.remote_id)
                     put("progress", track.last_episode_seen.toInt())
-                    put("status", track.toApiStatus())
+                    // ANZ -->
+                    track.toApiStatus()?.let { put("status", it) }
+                    // ANZ <--
                 }
             }
             with(json) {
@@ -105,7 +107,9 @@ class AnilistApi(val client: OkHttpClient, interceptor: AnilistInterceptor) {
                 putJsonObject("variables") {
                     put("listId", track.library_id)
                     put("progress", track.last_episode_seen.toInt())
-                    put("status", track.toApiStatus())
+                    // ANZ -->
+                    track.toApiStatus()?.let { put("status", it) }
+                    // ANZ <--
                     put("score", track.score.toInt())
                     put("startedAt", createDate(track.started_watching_date))
                     put("completedAt", createDate(track.finished_watching_date))
@@ -144,6 +148,9 @@ class AnilistApi(val client: OkHttpClient, interceptor: AnilistInterceptor) {
             |query (${'$'}animeId: Int!) {
                 |Media (id: ${'$'}animeId, type: ANIME) {
                     |id
+                    |# ANZ -->
+                    |status
+                    |# ANZ <--
                     |title {
                         |userPreferred
                     |}
@@ -196,7 +203,10 @@ class AnilistApi(val client: OkHttpClient, interceptor: AnilistInterceptor) {
                 description = description?.htmlDecode(),
                 author = studios,
                 artist = null,
+                // ANZ -->
                 genres = genres,
+                publicationStatus = AnimeStatus.publication(media["status"]?.jsonPrimitive?.contentOrNull),
+                // ANZ <--
             )
         }
     }

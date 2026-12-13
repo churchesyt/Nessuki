@@ -357,12 +357,28 @@ class UpdatesScreenModel(
                 EpisodeDownloadAction.DELETE -> {
                     deleteEpisodes(items)
                 }
+                // ANZ -->
+                is EpisodeDownloadAction.CheckEmptyFolder,
+                EpisodeDownloadAction.DELETE_EMPTY_FOLDER,
+                EpisodeDownloadAction.CREATE_FOLDER -> {
+                    val update = items.singleOrNull()?.update ?: return@launch
+                    val anime = getAnime.await(update.animeId) ?: return@launch
+                    val episode = getEpisode.await(update.episodeId) ?: return@launch
+                    when (action) {
+                        is EpisodeDownloadAction.CheckEmptyFolder -> action.respond(downloadManager.hasEmptyFolder(anime, episode))
+                        EpisodeDownloadAction.DELETE_EMPTY_FOLDER -> downloadManager.deleteEmptyFolder(anime, episode)
+                        else -> downloadManager.prepareFolder(anime, episode)
+                    }
+                }
+                // ANZ <--
                 EpisodeDownloadAction.SHOW_QUALITIES -> {
                     val update = items.singleOrNull()?.update ?: return@launch
                     showQualitiesDialog(update)
                 }
             }
-            toggleAllSelection(false)
+            // ANZ -->
+            if (action !is EpisodeDownloadAction.CheckEmptyFolder) toggleAllSelection(false)
+            // ANZ <--
         }
     }
 

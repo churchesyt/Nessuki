@@ -54,9 +54,17 @@ internal object AnimeTosho {
     private val release = Regex("/view/[0-9]+")
     private val file = Regex("/file/[A-Za-z0-9._%-]+")
     private val track = Regex("/download/[0-9]+/subs/file/[0-9]+")
+    private val batch = Regex("""(?i)(?<![\w.])(\d{1,4})\s*(?:~|～|-|–|—|to)\s*(\d{1,4})(?![\w.])""")
+
+    private fun episodeRange(label: String): IntRange? = batch.findAll(label).firstNotNullOfOrNull {
+        val start = it.groupValues[1].toInt()
+        val end = it.groupValues[2].toInt()
+        (start..end).takeIf { start in 1 until end && start < 1900 }
+    }
+
     private val spanish = Regex("""(?i)\b(spa|es|esp|español|spanish|latino|castellano)\b""")
 
-    fun parse(html: String, search: Boolean, episode: Double): List<Link> {
+    fun parse(html: String, search: Boolean, episode: Double, season: Int = 1, title: String = ""): List<Link> {
         val doc = Jsoup.parse(html)
         val anchors = doc.select(if (search) "div.link a[href]" else "a[href]")
         val links = anchors.mapNotNull {
@@ -67,18 +75,67 @@ internal object AnimeTosho {
         val subtitles = links.filter { track.matches(it.path) }
         if (!search && subtitles.isNotEmpty()) return subtitles.sortedByDescending { spanish.containsMatchIn(it.label) }
         val number = Regex.escape(episode.toString().removeSuffix(".0"))
-        val match = Regex("""(?i)(?:S\d+E|EP?|^|[\s._\[-])0*$number(?:v\d+)?(?!\d|\.\d)""")
-        return links.filter { (if (search) release else file).matches(it.path) }
-            .sortedByDescending { match.containsMatchIn(it.label) }
+        val match = Regex("""(?i)(?:S\d+[ ._-]*E|EP?|^|[\s._\[-])0*$number(?:v\d+)?(?!\d|\.\d)""")
+        val explicit = Regex("""(?i)\b(?:ep?(?:isode)?[ ._-]*|s\d+[ ._-]*e)(\d+(?:\.\d+)?)""")
+        val words = Regex("""[^\p{L}\p{N}]+""")
+        val normalized = title.lowercase().replace(words, " ").trim()
+        val direct = Regex("""^(\d{4} )?(s(?:eason )?\d|ep?\d|\d|complete\b|batch\b|$)""")
+        val candidates = links.filter { (if (search) release else file).matches(it.path) }
+            .filter { (seasonOf(it.label) ?: if (search) 1 else season) == season }
+            .filter { explicit.find(it.label)?.groupValues?.get(1)?.toDoubleOrNull()?.let { n -> n == episode } != false }
+            .filter { link ->
+                val range = if (search) episodeRange(link.label) else null
+                range == null || (episode >= range.first && episode <= range.last)
+            }
+            .sortedWith(
+                compareByDescending<Link> { match.containsMatchIn(it.label) }
+                    .thenByDescending { search && episodeRange(it.label) != null },
+            )
+        if (!search || normalized.isBlank()) return candidates
+        val needle = " $normalized "
+        val groups = Regex("""^(?:\s*\[[^\]]+]\s*)+""")
+        val titled = candidates.mapNotNull { link ->
+            val text = " " + link.label.lowercase().replace(words, " ").trim() + " "
+            if (needle !in text) return@mapNotNull null
+            val name = groups.replaceFirst(link.label, "").lowercase().replace(words, " ").trim()
+            val exact = (" $name ").startsWith(needle) && direct.containsMatchIn(name.removePrefix(normalized).trim())
+            link to exact
+        }
+        // A sequel can restart at S01E01. Prefer the exact title followed by year/episode metadata.
+        return titled.filter { it.second }.ifEmpty { titled }.map { it.first }
     }
 
-    suspend fun list(query: String, link: Link?, episode: Double) = withContext(Dispatchers.IO) {
-        val path = link?.path ?: (
-            "/search?" + "$HOST/search".toHttpUrl().newBuilder()
-                .addQueryParameter("q", query.trim()).build().encodedQuery
-            )
-        require(link == null || release.matches(path) || file.matches(path))
-        parse(fetch(path).toString(Charsets.UTF_8), link == null, episode)
+    private val seasonPattern = Regex(
+        """(?i)(?:^|[\s._\[-])(?:s(?:eason)?|temporada)[ ._-]*(\d{1,2})(?=e\d|\b|_)|(\d+)(?:st|nd|rd|th) season""",
+    )
+
+    fun seasonOf(title: String) = seasonPattern.find(title)?.groupValues?.drop(1)?.firstNotNullOfOrNull { it.toIntOrNull() }
+
+    suspend fun list(query: String, link: Link?, episode: Double, season: Int = 1) = withContext(Dispatchers.IO) {
+        if (link != null) {
+            require(release.matches(link.path) || file.matches(link.path))
+            return@withContext parse(fetch(link.path).toString(Charsets.UTF_8), false, episode, season)
+        }
+        val title = seasonPattern.replace(query, " ").trim()
+        val ep = episode.toString().removeSuffix(".0").padStart(2, '0')
+        val tag = "S" + season.toString().padStart(2, '0')
+        suspend fun search(term: String): String {
+            val path = "/search?" + "$HOST/search".toHttpUrl().newBuilder()
+                .addQueryParameter("q", term).build().encodedQuery
+            return fetch(path).toString(Charsets.UTF_8)
+        }
+        // Collections are indexed by their first episode even when watching a later one.
+        val primary = search("$title ${tag}E$ep")
+        val collection = try {
+            search(if (season == 1) "$title 001" else "$title $tag")
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            ""
+        }
+        parse(primary + "\n" + collection, true, episode, season, title).ifEmpty {
+            if (season == 1) parse(search("$title $ep"), true, episode, season, title) else emptyList()
+        }.ifEmpty { parse(search(title), true, episode, season, title) }
     }
 
     fun isTrack(link: Link) = track.matches(link.path)

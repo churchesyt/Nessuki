@@ -23,6 +23,7 @@ import cafe.adriel.voyager.core.model.rememberScreenModel
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.Navigator
 import cafe.adriel.voyager.navigator.currentOrThrow
+import eu.kanade.domain.anime.interactor.effectiveIntroLength
 import eu.kanade.core.util.ifSourcesLoaded
 import eu.kanade.domain.anime.model.hasCustomCover
 import eu.kanade.domain.connections.service.ConnectionsPreferences
@@ -640,11 +641,11 @@ class AnimeScreen(
                     }
                 }
                 SkipIntroLengthDialog(
-                    initialSkipIntroLength = if (successState.anime.skipIntroLength == 0) {
-                        screenModel.gesturePreferences.defaultIntroLength().get().toInt()
-                    } else {
-                        successState.anime.skipIntroLength
-                    },
+                    // ANZ -->
+                    initialSkipIntroLength = successState.anime.effectiveIntroLength(
+                        screenModel.gesturePreferences.defaultIntroLength().get(),
+                    ),
+                    // ANZ <--
                     onDismissRequest = onDismissRequest,
                     onValueChanged = {
                         updateSkipIntroLength(it.toLong())

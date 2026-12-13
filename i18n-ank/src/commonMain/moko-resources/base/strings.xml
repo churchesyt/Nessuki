@@ -292,9 +292,23 @@
     <string name="tosho_search">Buscar subtítulos en AnimeTosho</string>
     <string name="tosho_hint">Serie o episodio</string>
     <string name="tosho_episode">AnimeTosho · Episodio %1$s</string>
+    <!-- ANZ -->
+    <string name="tosho_no_files">Esta edición no muestra archivos o subtítulos para el episodio. Vuelve y prueba otra edición.</string>
+    <!-- ANZ end -->
     <string name="tosho_empty">Sin resultados o sin pistas de texto. Prueba otra versión.</string>
     <string name="tosho_error">No se pudo abrir el resultado. Comprueba la conexión o prueba otra pista.</string>
     <string name="tosho_search_button">Buscar</string>
     <string name="tosho_back">Atrás</string>
     <string name="tosho_close">Cerrar</string>
+    <!-- ANZ -->
+    <string name="tosho_season">Season</string>
+    <string name="nessuki_folder">Create episode folder</string>
+    <string name="nessuki_folder_deleted">Carpeta vacía eliminada</string>
+    <string name="nessuki_folder_not_deleted">No se pudo eliminar la carpeta. Comprueba que siga vacía y que tengas permiso de escritura.</string>
+    <string name="nessuki_ready">Carpeta lista: %1$s. Reindexando descargas…</string>
+    <string name="nessuki_dir_error">Could not create the episode folder. Check storage permissions.</string>
+    <string name="nessuki_quality">Select quality</string>
+    <string name="nessuki_ffmpeg">FFmpeg (%1$s): %2$s</string>
+    <string name="nessuki_ffmpeg_unknown">Check the manifest, tracks and available storage.</string>
+    <!-- ANZ end -->
 </resources>

@@ -12,7 +12,9 @@ fun Track.toApiStatus() = when (status) {
     Anilist.DROPPED -> "DROPPED"
     Anilist.PLAN_TO_WATCH -> "PLANNING"
     Anilist.REWATCHING -> "REPEATING"
-    else -> throw NotImplementedError("Unknown status: $status")
+    // ANZ -->
+    else -> null
+    // ANZ <--
 }
 
 private val preferences: TrackPreferences by injectLazy()

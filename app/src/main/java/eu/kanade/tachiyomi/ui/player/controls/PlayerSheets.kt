@@ -43,6 +43,7 @@ import eu.kanade.tachiyomi.ui.player.controls.components.sheets.VideoZoomSheet
 import eu.kanade.tachiyomi.ui.player.controls.components.sheets.toFixed
 import eu.kanade.tachiyomi.ui.player.settings.AudioPreferences
 import eu.kanade.tachiyomi.ui.player.settings.PlayerPreferences
+import eu.kanade.tachiyomi.util.subtitles.AnimeTosho
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toPersistentList
@@ -131,6 +132,7 @@ fun PlayerSheets(
                 ToshoDialog(
                     anime?.title.orEmpty(),
                     active.episode_number.toDouble(),
+                    anime?.seasonNumber?.toInt()?.takeIf { it > 0 } ?: AnimeTosho.seasonOf(anime?.title.orEmpty()) ?: 1,
                     dismiss = { open.value = false },
                 ) { file, label ->
                     if (viewModel.currentEpisode.value === active) {

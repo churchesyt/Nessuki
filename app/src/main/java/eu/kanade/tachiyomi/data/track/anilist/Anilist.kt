@@ -299,11 +299,13 @@ class Anilist(id: Long) :
 
     override suspend fun getImportableList(): List<ImportableEntry> {
         return getUserAnimeList().map { item ->
-            val mappedStatusFilter = when (item.status) {
-                "CURRENT", "REPEATING" -> ImportStatusFilter.WATCHING
-                "PLANNING" -> ImportStatusFilter.PLAN_TO_WATCH
-                "COMPLETED" -> ImportStatusFilter.COMPLETED
-                "PAUSED" -> ImportStatusFilter.ON_HOLD
+            // ANZ -->
+            val mappedStatusFilter = when (AnimeStatus.personal(item.status)) {
+                WATCHING, REWATCHING -> ImportStatusFilter.WATCHING
+                PLAN_TO_WATCH -> ImportStatusFilter.PLAN_TO_WATCH
+                COMPLETED -> ImportStatusFilter.COMPLETED
+                ON_HOLD -> ImportStatusFilter.ON_HOLD
+                // ANZ <--
                 else -> null
             }
             val alUserAnime = item.toALUserAnime()

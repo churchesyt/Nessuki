@@ -87,7 +87,9 @@ class UpdateAnime(
                 thumbnailUrl = thumbnailUrl,
                 backgroundUrl = backgroundUrl,
                 backgroundLastModified = backgroundLastModified,
-                status = remoteAnime.status.toLong(),
+                // ANZ -->
+                status = remoteAnime.status.takeIf { it in SAnime.ONGOING..SAnime.UPCOMING }?.toLong(),
+                // ANZ <--
                 updateStrategy = remoteAnime.update_strategy,
                 fetchType = remoteAnime.fetch_type,
                 seasonNumber = remoteAnime.season_number,

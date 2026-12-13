@@ -1662,6 +1662,21 @@ class AnimeScreenModel(
             EpisodeDownloadAction.START_NOW -> startDownload(listOf(items.singleOrNull()?.episode ?: return), true)
             EpisodeDownloadAction.CANCEL -> cancelDownload(items.singleOrNull()?.id ?: return)
             EpisodeDownloadAction.DELETE -> deleteEpisodes(items.map { it.episode })
+            // ANZ -->
+            is EpisodeDownloadAction.CheckEmptyFolder,
+            EpisodeDownloadAction.DELETE_EMPTY_FOLDER,
+            EpisodeDownloadAction.CREATE_FOLDER -> {
+                val anime = successState?.anime ?: return
+                val episode = items.singleOrNull()?.episode ?: return
+                screenModelScope.launch {
+                    when (action) {
+                        is EpisodeDownloadAction.CheckEmptyFolder -> action.respond(downloadManager.hasEmptyFolder(anime, episode))
+                        EpisodeDownloadAction.DELETE_EMPTY_FOLDER -> downloadManager.deleteEmptyFolder(anime, episode)
+                        else -> downloadManager.prepareFolder(anime, episode)
+                    }
+                }
+            }
+            // ANZ <--
             EpisodeDownloadAction.SHOW_QUALITIES -> showQualitiesDialog(items.singleOrNull()?.episode ?: return)
         }
     }
@@ -2154,7 +2169,22 @@ class AnimeScreenModel(
                 val anilistTrackItem = trackItems.find { it.tracker is eu.kanade.tachiyomi.data.track.anilist.Anilist && it.track != null }
                 if (anilistTrackItem != null) {
                     val tracker = anilistTrackItem.tracker as eu.kanade.tachiyomi.data.track.anilist.Anilist
-                    val remoteId = anilistTrackItem.track!!.remoteId
+                    // ANZ -->
+                    val linked = anilistTrackItem.track!!
+                    val remoteId = linked.remoteId
+                    if (anime.ogStatus !in 1L..7L) {
+                        try {
+                            val status = tracker.getAnimeMetadata(linked)?.publicationStatus
+                            if (status != null && status > 0 && animeRepository.getAnimeById(anime.id).ogStatus !in 1L..7L) {
+                                updateAnime.await(AnimeUpdate(id = anime.id, status = status.toLong()))
+                            }
+                        } catch (e: kotlinx.coroutines.CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            logcat(LogPriority.WARN, e) { "AniList publication status unavailable" }
+                        }
+                    }
+                    // ANZ <--
                     val alreadyFetched = successState?.hasFetchedRelations == true
                     if (!alreadyFetched) {
                         updateSuccessState { it.copySuccess(hasFetchedRelations = true) }

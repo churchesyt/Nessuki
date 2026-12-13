@@ -5,6 +5,8 @@ import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.util.size
+import eu.kanade.tachiyomi.util.system.toast
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.flow.drop
@@ -13,6 +15,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.storage.nameWithoutExtension
@@ -25,6 +28,7 @@ import tachiyomi.domain.episode.model.Episode
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.domain.storage.service.StorageManager
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.ank.AMR
 import tachiyomi.source.localanime.io.Archive
 import tachiyomi.source.localanime.io.LocalAnimeSourceFileSystem
 import tachiyomi.source.localanime.isLocal
@@ -69,6 +73,61 @@ class DownloadManager(
      * Queue to delay the deletion of a list of episodes until triggered.
      */
     private val pendingDeleter = DownloadPendingDeleter(context)
+
+    // ANZ -->
+    private fun emptyEpisodeFolder(anime: Anime, episode: Episode): com.hippo.unifile.UniFile? {
+        if (getQueuedDownloadOrNull(episode.id) != null) return null
+        val source = sourceManager.getOrStub(anime.source)
+        if (source.isLocal()) return null
+        val parent = provider.findAnimeDir(anime.ogTitle, source) ?: return null
+        val name = provider.getEpisodeDirName(episode.name, episode.scanlator)
+        if (name.isBlank() || name == "." || name == ".." || '/' in name) return null
+        val folder = parent.findFile(name) ?: return null
+        // Never use episode-number fallback or treat an unreadable directory as empty.
+        return folder.takeIf { it.name == name && it.isDirectory && it.listFiles()?.isEmpty() == true }
+    }
+
+    suspend fun hasEmptyFolder(anime: Anime, episode: Episode): Boolean = withContext(Dispatchers.IO) {
+        try {
+            emptyEpisodeFolder(anime, episode) != null
+        } catch (_: SecurityException) {
+            false
+        }
+    }
+
+    suspend fun deleteEmptyFolder(anime: Anime, episode: Episode) {
+        val deleted = withContext(Dispatchers.IO) {
+            try {
+                emptyEpisodeFolder(anime, episode)?.delete() == true
+            } catch (_: SecurityException) {
+                false
+            }
+        }
+        if (deleted) cache.invalidateCache()
+        withContext(Dispatchers.Main) {
+            context.toast(if (deleted) AMR.strings.nessuki_folder_deleted else AMR.strings.nessuki_folder_not_deleted)
+        }
+    }
+
+    suspend fun prepareFolder(anime: Anime, episode: Episode) {
+        val message = try {
+            withContext(Dispatchers.IO) {
+                val source = sourceManager.getOrStub(anime.source)
+                val parent = provider.getAnimeDir(anime.ogTitle, source)
+                val name = provider.getEpisodeDirName(episode.name, episode.scanlator)
+                val folder = parent.findFile(name) ?: parent.createDirectory(name)
+                check(folder?.isDirectory == true)
+                cache.invalidateCache()
+                context.stringResource(AMR.strings.nessuki_ready, name)
+            }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            context.stringResource(AMR.strings.nessuki_dir_error)
+        }
+        withContext(Dispatchers.Main) { context.toast(message, android.widget.Toast.LENGTH_LONG) }
+    }
+    // ANZ <--
 
     val queueState
         get() = downloader.queueState
@@ -252,7 +311,14 @@ class DownloadManager(
             file.uri,
         ).apply {
             status = Video.State.READY
-            mimeType = "video/mp4"
+            // ANZ -->
+            mimeType = when (file.name?.substringAfterLast('.')?.lowercase()) {
+                "mkv" -> "video/x-matroska"
+                "webm" -> "video/webm"
+                "mp4" -> "video/mp4"
+                else -> file.type?.takeIf { it.startsWith("video/") } ?: "video/mp4"
+            }
+            // ANZ <--
         }
 
         return video.copy(initialized = true, subtitleTracks = subtitleTracks)
@@ -605,6 +671,7 @@ class DownloadManager(
 }
 
 // ANZ -->
+
 /**
  * Tracks monotonic generation tokens for queued/active episodes so stale coroutine cleanup
  * cannot remove or mutate a newer job for the same episode.

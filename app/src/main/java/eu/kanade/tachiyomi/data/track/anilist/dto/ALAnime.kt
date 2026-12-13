@@ -2,8 +2,8 @@ package eu.kanade.tachiyomi.data.track.anilist.dto
 
 import eu.kanade.tachiyomi.data.database.models.Track
 import eu.kanade.tachiyomi.data.track.TrackerManager
-import eu.kanade.tachiyomi.data.track.anilist.Anilist
 import eu.kanade.tachiyomi.data.track.anilist.AnilistApi
+import eu.kanade.tachiyomi.data.track.anilist.AnimeStatus
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
 import eu.kanade.tachiyomi.util.lang.htmlDecode
 import java.text.SimpleDateFormat
@@ -62,13 +62,7 @@ data class ALUserAnime(
         total_episodes = anime.totalEpisodes
     }
 
-    private fun toTrackStatus() = when (listStatus) {
-        "CURRENT" -> Anilist.WATCHING
-        "COMPLETED" -> Anilist.COMPLETED
-        "PAUSED" -> Anilist.ON_HOLD
-        "DROPPED" -> Anilist.DROPPED
-        "PLANNING" -> Anilist.PLAN_TO_WATCH
-        "REPEATING" -> Anilist.REWATCHING
-        else -> throw NotImplementedError("Unknown status: $listStatus")
-    }
+    // ANZ -->
+    private fun toTrackStatus() = AnimeStatus.personal(listStatus) ?: 0L
+    // ANZ <--
 }

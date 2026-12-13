@@ -279,22 +279,11 @@
                 <data android:host="tmdb-auth"/>
             </intent-filter>
         </activity>
+        <!-- ANZ -->
         <activity
             android:name=".ui.setting.track.GoogleDriveLoginActivity"
-            android:label="GoogleDrive"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-
-                <data
-                    android:scheme="eu.kanade.google.oauth" />
-                <data
-                    android:scheme="com.googleusercontent.apps.1036904236703-8f782r03uqs8hnf7q7udk69fe6lki3j2" />
-            </intent-filter>
-        </activity>
+            android:exported="false" />
+        <!-- ANZ end -->
 
         <!-- ANZ -->
         <activity

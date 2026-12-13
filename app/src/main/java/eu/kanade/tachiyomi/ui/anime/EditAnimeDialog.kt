@@ -398,7 +398,12 @@ private fun setTextIfNotBlank(field: (String) -> Unit, value: String?) {
 
 private suspend fun autofillFromTracker(binding: EditAnimeDialogBinding, track: Track, tracker: Tracker) {
     try {
+        // ANZ -->
         val trackerAnimeMetadata = tracker.getAnimeMetadata(track)
+        trackerAnimeMetadata?.publicationStatus?.takeIf { it in SAnime.ONGOING..SAnime.UPCOMING }?.let {
+            binding.status.setSelection(it)
+        }
+        // ANZ <--
 
         setTextIfNotBlank(binding.title::setText, trackerAnimeMetadata?.title)
         setTextIfNotBlank(binding.mangaAuthor::setText, trackerAnimeMetadata?.author)

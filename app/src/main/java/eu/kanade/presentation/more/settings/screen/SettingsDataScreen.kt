@@ -599,17 +599,12 @@ object SettingsDataScreen : SearchableSettings {
         val context = LocalContext.current
         val syncPreferences = remember { Injekt.get<SyncPreferences>() }
         val googleDriveSync = remember { Injekt.get<GoogleDriveService>() }
-        val refreshToken by syncPreferences.googleDriveRefreshToken().collectAsState()
+        // ANZ -->
+        val email by syncPreferences.driveEmail().collectAsState()
         val account by syncPreferences.googleDriveAccount().collectAsState()
-        val isLoggedIn = refreshToken.isNotBlank()
-
+        val isLoggedIn = email.isNotBlank()
         var showLogoutDialog by remember { mutableStateOf(false) }
-
-        LaunchedEffect(isLoggedIn) {
-            if (isLoggedIn && account.isBlank()) {
-                googleDriveSync.getOrFetchAccount()
-            }
-        }
+        // ANZ <--
 
         if (showLogoutDialog) {
             AlertDialog(

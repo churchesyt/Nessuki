@@ -14,6 +14,58 @@ import java.io.File
 // ANZ -->
 class AnimeToshoTest {
     @Test
+    fun includesCollectionsAcrossTheirRangeOnlyOnce() {
+        val html = """
+            <div class="link">
+              <a href="/view/1">Bleach S01E42</a>
+              <a href="/view/2">[Erai-raws] Bleach - 001 ~ 366 [480p]</a>
+              <a href="/view/2">[Erai-raws] Bleach - 001 ~ 366 [480p]</a>
+              <a href="/view/3">Bleach 001-012</a>
+            </div>
+        """.trimIndent()
+        fun paths(ep: Double) = AnimeTosho.parse(html, true, ep, 1, "Bleach").map { it.path }
+        assertEquals(listOf("/view/1", "/view/2"), paths(42.0))
+        assertEquals(listOf("/view/2"), paths(366.0))
+        assertEquals(emptyList<String>(), paths(367.0))
+    }
+
+    @Test
+    fun originalTitleWinsWhenASequelRestartsAtOne() {
+        val html = """
+            <div class="link">
+              <a href="/view/3">Other S01E01</a>
+              <a href="/view/2">BLEACH: Thousand-Year Blood War S01E01</a>
+              <a href="/view/1">[Group] Bleach (2004) - S01</a>
+            </div>
+        """.trimIndent()
+        assertEquals("/view/1", AnimeTosho.parse(html, true, 1.0, 1, "Bleach").single().path)
+    }
+
+    @Test
+    @EnabledIfEnvironmentVariable(named = "NESSUKI_LIVE", matches = "1")
+    fun originalBleach() {
+        runBlocking {
+            val results = AnimeTosho.list("Bleach", null, 1.0, 1)
+            assertEquals(true, results.any { it.path == "/view/537504" })
+            assertEquals(true, results.all { it.label.contains("Bleach", true) && !it.label.contains("Blood War", true) })
+        }
+    }
+
+    @Test
+    fun distinguishesSeasonsAndEpisodes() {
+        val html = """
+            <div class="link">
+              <a href="/view/3">Bleach S03E01</a>
+              <a href="/view/2">Bleach S01E02</a>
+              <a href="/view/1">Bleach S01E01</a>
+            </div>
+        """.trimIndent()
+        assertEquals("/view/1", AnimeTosho.parse(html, true, 1.0, 1).single().path)
+        assertEquals("/view/3", AnimeTosho.parse(html, true, 1.0, 3).single().path)
+        assertEquals(2, AnimeTosho.seasonOf("Bleach 2nd Season"))
+    }
+
+    @Test
     fun prefersEpisodeAndSpanishAndRejectsOffsiteLinks() {
         val batch = """<a href="/file/a.2">Title S01E02</a><a href="/file/a.1">Title S01E01</a>"""
         assertEquals("/file/a.1", AnimeTosho.parse(batch, false, 1.0).first().path)

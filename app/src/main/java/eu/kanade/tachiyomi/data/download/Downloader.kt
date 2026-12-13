@@ -81,6 +81,7 @@ import tachiyomi.domain.episode.model.Episode
 import tachiyomi.domain.episode.service.EpisodeRecognition
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.ank.AMR
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
@@ -3886,7 +3887,9 @@ class Downloader(
                     }
                 }
                 if (log.level <= Level.AV_LOG_WARNING) {
-                    logcat(LogPriority.ERROR) { "FFmpeg: $msg" }
+                    // ANZ -->
+                    logcat(LogPriority.ERROR) { "FFmpeg: " + FFmpegDiagnostics.safe(msg) }
+                    // ANZ <--
                 }
             }
 
@@ -3937,7 +3940,24 @@ class Downloader(
                                 if (ReturnCode.isCancel(it.getReturnCode())) {
                                     continuation.cancel()
                                 } else {
-                                    continuation.resumeWithException(IOException("FFmpeg failed: ${it.getReturnCode()}"))
+                                    // ANZ -->
+                                    val stderr = FFmpegDiagnostics.safe(it.getAllLogsAsString().orEmpty())
+                                    val command = ffmpegOptions.map { arg -> FFmpegDiagnostics.safe(arg) }
+                                    val manifest = FFmpegDiagnostics.safe(video.videoUrl)
+                                    runCatching {
+                                        File(context.cacheDir, "last-ffmpeg-error.txt").writeText(
+                                            "Manifest: $manifest\nargv: " + org.json.JSONArray(command) + "\n" + stderr,
+                                        )
+                                    }
+                                    val reason = FFmpegDiagnostics.reason(stderr)
+                                        ?: context.stringResource(AMR.strings.nessuki_ffmpeg_unknown)
+                                    val message = context.stringResource(
+                                        AMR.strings.nessuki_ffmpeg,
+                                        it.getReturnCode().toString(),
+                                        reason,
+                                    )
+                                    continuation.resumeWithException(IOException(message))
+                                    // ANZ <--
                                 }
                             }
                         },
@@ -4009,7 +4029,9 @@ class Downloader(
             if (videoUrl.startsWith("http", ignoreCase = true)) {
                 addNetworkOptions(videoUrl.startsWith("https", ignoreCase = true))
             }
-            extraStreamArgs.forEach { (key, value) ->
+            // ANZ -->
+            FFmpegDiagnostics.options(extraStreamArgs).forEach { (key, value) ->
+            // ANZ <--
                 if (key.isNotBlank()) add(key)
                 if (value.isNotBlank()) add(value)
             }
@@ -4031,8 +4053,10 @@ class Downloader(
 
             // Stream mapping
             add("-map")
-            add("0:v")
+            // ANZ -->
+            add("0:v:0")
             audioTracks.indices.forEach { index ->
+            // ANZ <--
                 add("-map")
                 add("${index + 1}:a")
             }
@@ -4050,7 +4074,9 @@ class Downloader(
             add("copy")
             add("-c:s")
             add("copy")
-            extraVideoArgs.forEach { (key, value) ->
+            // ANZ -->
+            FFmpegDiagnostics.options(extraVideoArgs).forEach { (key, value) ->
+            // ANZ <--
                 if (key.isNotBlank()) add(key)
                 if (value.isNotBlank()) add(value)
             }
