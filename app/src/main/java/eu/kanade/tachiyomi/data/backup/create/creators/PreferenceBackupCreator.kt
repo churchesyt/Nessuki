@@ -22,10 +22,12 @@ class PreferenceBackupCreator(
     private val preferenceStore: PreferenceStore = Injekt.get(),
 ) {
 
-    fun createApp(includePrivatePreferences: Boolean): List<BackupPreference> {
+    // ANZ -->
+    fun createApp(includePrivatePreferences: Boolean, trackerKeys: Set<String> = emptySet()): List<BackupPreference> {
         return preferenceStore.getAll().toBackupPreferences()
-            .withPrivatePreferences(includePrivatePreferences)
+            .withPrivatePreferences(includePrivatePreferences, trackerKeys)
     }
+    // ANZ <--
 
     fun createSource(includePrivatePreferences: Boolean): List<BackupSourcePreferences> {
         val animePreferences = sourceManager.getCatalogueSources()
@@ -59,10 +61,12 @@ class PreferenceBackupCreator(
             }
     }
 
-    private fun List<BackupPreference>.withPrivatePreferences(include: Boolean) =
+    // ANZ -->
+    private fun List<BackupPreference>.withPrivatePreferences(include: Boolean, trackerKeys: Set<String> = emptySet()) =
         if (include) {
             this
         } else {
-            this.filter { !Preference.isPrivate(it.key) }
+            filter { !Preference.isPrivate(it.key) || it.key in trackerKeys }
         }
+    // ANZ <--
 }

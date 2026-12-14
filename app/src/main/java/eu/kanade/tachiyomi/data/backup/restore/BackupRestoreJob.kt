@@ -14,6 +14,7 @@ import androidx.work.workDataOf
 import eu.kanade.tachiyomi.data.BackupRestoreStatus
 import eu.kanade.tachiyomi.data.backup.BackupNotifier
 import eu.kanade.tachiyomi.data.notification.Notifications
+import eu.kanade.tachiyomi.data.sync.service.DriveBackup
 import eu.kanade.tachiyomi.util.system.cancelNotification
 import eu.kanade.tachiyomi.util.system.isRunning
 import eu.kanade.tachiyomi.util.system.workManager
@@ -56,7 +57,11 @@ class BackupRestoreJob(private val context: Context, workerParams: WorkerParamet
         }
 
         return try {
-            BackupRestorer(context, notifier, isSync).restore(uri, options)
+            // ANZ -->
+            val complete = BackupRestorer(context, notifier, isSync).restore(uri, options)
+            val account = inputData.getString(DRIVE_ACCOUNT_KEY)
+            if (isSync && complete && account != null) DriveBackup.publish(context, account)
+            // ANZ <--
             Result.success()
         } catch (e: Exception) {
             if (e is CancellationException) {
@@ -96,11 +101,17 @@ class BackupRestoreJob(private val context: Context, workerParams: WorkerParamet
             context: Context,
             uri: Uri,
             options: RestoreOptions,
+            // ANZ -->
             sync: Boolean = false,
+            driveAccount: String? = null,
+            // ANZ <--
         ) {
             val inputData = workDataOf(
                 LOCATION_URI_KEY to uri.toString(),
+                // ANZ -->
                 SYNC_KEY to sync,
+                DRIVE_ACCOUNT_KEY to driveAccount,
+                // ANZ <--
                 OPTIONS_KEY to options.asBooleanArray(),
             )
             val request = OneTimeWorkRequestBuilder<BackupRestoreJob>()
@@ -124,5 +135,9 @@ private const val TAG = "BackupRestore"
 
 private const val LOCATION_URI_KEY = "location_uri" // String
 
+// ANZ -->
 private const val SYNC_KEY = "sync" // Boolean
+private const val DRIVE_ACCOUNT_KEY = "drive_account_digest"
+
+// ANZ <--
 private const val OPTIONS_KEY = "options" // BooleanArray

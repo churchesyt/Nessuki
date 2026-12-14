@@ -7,9 +7,12 @@ import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.core.security.SecurityPreferences
 import eu.kanade.tachiyomi.data.notification.NotificationReceiver
 import eu.kanade.tachiyomi.data.notification.Notifications
+import eu.kanade.tachiyomi.data.sync.service.DriveBackup
 import eu.kanade.tachiyomi.util.system.cancelNotification
 import eu.kanade.tachiyomi.util.system.notificationBuilder
 import eu.kanade.tachiyomi.util.system.notify
+import tachiyomi.core.common.i18n.stringResource
+import tachiyomi.i18n.ank.AMR
 import uy.kohesive.injekt.injectLazy
 
 class SyncNotifier(private val context: Context) {
@@ -72,6 +75,27 @@ class SyncNotifier(private val context: Context) {
             show(Notifications.ID_RESTORE_COMPLETE)
         }
     }
+
+    // ANZ -->
+    internal fun showDriveBackupResult(result: DriveBackup.Result) {
+        val id = Notifications.ID_DRIVE_BACKUP_WARNING
+        val message = when (result) {
+            DriveBackup.Result.UPLOADED -> {
+                context.cancelNotification(id)
+                return
+            }
+            DriveBackup.Result.MISSING -> AMR.strings.drive_autobackup_missing
+            DriveBackup.Result.FAILED -> AMR.strings.drive_autobackup_failed
+        }
+        val text = context.stringResource(message)
+        completeNotificationBuilder
+            .setContentTitle(context.stringResource(AMR.strings.drive_autobackup_title))
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setAutoCancel(true)
+            .show(id)
+    }
+    // ANZ <--
 
     fun showSyncSuccess(message: String?) {
         context.cancelNotification(Notifications.ID_RESTORE_PROGRESS)

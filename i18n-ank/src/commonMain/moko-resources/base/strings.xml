@@ -311,4 +311,11 @@
     <string name="nessuki_ffmpeg">FFmpeg (%1$s): %2$s</string>
     <string name="nessuki_ffmpeg_unknown">Check the manifest, tracks and available storage.</string>
     <!-- ANZ end -->
+    <!-- ANZ -->
+    <string name="drive_sync_failed">Google Drive sync failed. Check your connection and sign in again to grant access to app data.</string>
+    <string name="drive_autobackup_info">Automatic backups include tracker credentials and are not encrypted. After Google Drive sync, the latest valid automatic backup is saved as Nessuki-backup.tachibk in My Drive. Keep this file private.</string>
+    <string name="drive_autobackup_title">Google Drive backup pending</string>
+    <string name="drive_autobackup_missing">Sync completed. No valid automatic backup was found. Enable automatic backups and sync again after the next backup.</string>
+    <string name="drive_autobackup_failed">Sync completed. The backup could not be uploaded. Check your connection, Drive permissions and whether the file is shared.</string>
+    <!-- ANZ end -->
 </resources>

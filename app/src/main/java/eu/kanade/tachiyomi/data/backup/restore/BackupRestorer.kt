@@ -51,7 +51,9 @@ class BackupRestorer(
      */
     private var animeSourceMapping: Map<Long, String> = emptyMap()
 
-    suspend fun restore(uri: Uri, options: RestoreOptions) {
+    // ANZ -->
+    suspend fun restore(uri: Uri, options: RestoreOptions): Boolean {
+        // ANZ <--
         val startTime = System.currentTimeMillis()
 
         restoreFromFile(uri, options)
@@ -67,6 +69,9 @@ class BackupRestorer(
             logFile.name,
             isSync,
         )
+        // ANZ -->
+        return errors.isEmpty()
+        // ANZ <--
     }
 
     private suspend fun restoreFromFile(uri: Uri, options: RestoreOptions) {

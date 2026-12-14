@@ -12,6 +12,7 @@ import eu.kanade.tachiyomi.data.backup.models.BackupTracking
 import eu.kanade.tachiyomi.data.backup.restore.BackupRestoreJob
 import eu.kanade.tachiyomi.data.backup.restore.RestoreOptions
 import eu.kanade.tachiyomi.data.backup.restore.restorers.AnimeRestorer
+import eu.kanade.tachiyomi.data.sync.service.DriveBackup
 import eu.kanade.tachiyomi.data.sync.service.GoogleDriveSyncService
 import eu.kanade.tachiyomi.data.sync.service.SyncData
 import eu.kanade.tachiyomi.data.sync.service.SyncYomiSyncService
@@ -134,7 +135,16 @@ class SyncManager(
             }
         }
 
+        // ANZ -->
         val remoteBackup = syncService?.doSync(syncData)
+        val drive = (syncService as? GoogleDriveSyncService)?.googleDriveService
+
+        suspend fun finishSync(message: String) {
+            syncPreferences.lastSyncTimestamp().set(Date().time)
+            notifier.showSyncSuccess(message)
+            if (drive != null) DriveBackup.publish(context, drive.accountKey, drive)
+        }
+        // ANZ <--
 
         if (remoteBackup == null) {
             logcat(LogPriority.DEBUG) { "Skip restore due to network issues" }
@@ -144,8 +154,9 @@ class SyncManager(
 
         if (remoteBackup === syncData.backup) {
             // nothing changed
-            syncPreferences.lastSyncTimestamp().set(Date().time)
-            notifier.showSyncSuccess("Sync completed successfully")
+            // ANZ -->
+            finishSync("Sync completed successfully")
+            // ANZ <--
             return
         }
 
@@ -160,8 +171,9 @@ class SyncManager(
             databaseAnime.isNotEmpty()
         ) {
             // It's first sync no need to restore data. (just update remote data)
-            syncPreferences.lastSyncTimestamp().set(Date().time)
-            notifier.showSyncSuccess("Updated remote data successfully")
+            // ANZ -->
+            finishSync("Updated remote data successfully")
+            // ANZ <--
             return
         }
 
@@ -183,8 +195,9 @@ class SyncManager(
         if (animeFilteredFavorites.isEmpty()) {
             // update the sync timestamp
 
-            syncPreferences.lastSyncTimestamp().set(Date().time)
-            notifier.showSyncSuccess("Sync completed successfully")
+            // ANZ -->
+            finishSync("Sync completed successfully")
+            // ANZ <--
             return
         }
 
@@ -194,7 +207,10 @@ class SyncManager(
             BackupRestoreJob.start(
                 context,
                 backupUri,
+                // ANZ -->
                 sync = true,
+                driveAccount = drive?.accountKey,
+                // ANZ <--
                 options = RestoreOptions(
                     appSettings = true,
                     sourceSettings = true,

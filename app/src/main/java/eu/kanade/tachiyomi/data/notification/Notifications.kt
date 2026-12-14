@@ -62,7 +62,12 @@ object Notifications {
     const val ID_BACKUP_PROGRESS = -501
     const val ID_RESTORE_PROGRESS = -503
     const val CHANNEL_BACKUP_RESTORE_COMPLETE = "backup_restore_complete_channel_v2"
+
+    // ANZ -->
     const val ID_BACKUP_COMPLETE = -502
+    const val ID_DRIVE_BACKUP_WARNING = -505
+
+    // ANZ <--
     const val ID_RESTORE_COMPLETE = -504
 
     /**
@@ -84,6 +89,7 @@ object Notifications {
     const val ID_HTTP_SERVER = -901
 
     // AM (DISCORD) -->
+
     /**
      * Notification channel used for Discord RPC
      */
