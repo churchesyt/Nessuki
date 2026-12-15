@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.DeleteSweep: ImageVector
     get() {
-        if (_deleteSweep != null) {
-            return _deleteSweep!!
+        if (cachedDeleteSweep != null) {
+            return cachedDeleteSweep!!
         }
-        _deleteSweep = ImageVector.Builder(
+        cachedDeleteSweep = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.DeleteSweep",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.DeleteSweep: ImageVector
                 )
             }
         }.build()
-        return _deleteSweep!!
+        return cachedDeleteSweep!!
     }
 
-private var _deleteSweep: ImageVector? = null
+private var cachedDeleteSweep: ImageVector? = null

@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.ResetIso: ImageVector
     get() {
-        if (_resetIso != null) {
-            return _resetIso!!
+        if (cachedResetIso != null) {
+            return cachedResetIso!!
         }
-        _resetIso = ImageVector.Builder(
+        cachedResetIso = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.ResetIso",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.ResetIso: ImageVector
                 )
             }
         }.build()
-        return _resetIso!!
+        return cachedResetIso!!
     }
 
-private var _resetIso: ImageVector? = null
+private var cachedResetIso: ImageVector? = null

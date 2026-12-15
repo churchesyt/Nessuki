@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.Share: ImageVector
     get() {
-        if (_share != null) {
-            return _share!!
+        if (cachedShare != null) {
+            return cachedShare!!
         }
-        _share = ImageVector.Builder(
+        cachedShare = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.Share",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.Share: ImageVector
                 )
             }
         }.build()
-        return _share!!
+        return cachedShare!!
     }
 
-private var _share: ImageVector? = null
+private var cachedShare: ImageVector? = null

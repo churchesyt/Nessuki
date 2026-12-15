@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.RoundedFilled.SkipNext: ImageVector
     get() {
-        if (_skipNext != null) {
-            return _skipNext!!
+        if (cachedSkipNext != null) {
+            return cachedSkipNext!!
         }
-        _skipNext = ImageVector.Builder(
+        cachedSkipNext = ImageVector.Builder(
             name = "MaterialSymbols.RoundedFilled.SkipNext",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.RoundedFilled.SkipNext: ImageVector
                 )
             }
         }.build()
-        return _skipNext!!
+        return cachedSkipNext!!
     }
 
-private var _skipNext: ImageVector? = null
+private var cachedSkipNext: ImageVector? = null

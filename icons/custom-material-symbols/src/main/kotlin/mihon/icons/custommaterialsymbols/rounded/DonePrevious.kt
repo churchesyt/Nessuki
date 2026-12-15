@@ -10,10 +10,10 @@ import mihon.icons.custommaterialsymbols.CustomMaterialSymbols
 
 val CustomMaterialSymbols.Rounded.DonePrevious: ImageVector
     get() {
-        if (_donePrevious != null) {
-            return _donePrevious!!
+        if (cachedDonePrevious != null) {
+            return cachedDonePrevious!!
         }
-        _donePrevious = ImageVector.Builder(
+        cachedDonePrevious = ImageVector.Builder(
             name = "CustomMaterialSymbols.Rounded.DonePrevious",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val CustomMaterialSymbols.Rounded.DonePrevious: ImageVector
                 )
             }
         }.build()
-        return _donePrevious!!
+        return cachedDonePrevious!!
     }
 
-private var _donePrevious: ImageVector? = null
+private var cachedDonePrevious: ImageVector? = null

@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.RoundedFilled.Bookmark: ImageVector
     get() {
-        if (_bookmark != null) {
-            return _bookmark!!
+        if (cachedBookmark != null) {
+            return cachedBookmark!!
         }
-        _bookmark = ImageVector.Builder(
+        cachedBookmark = ImageVector.Builder(
             name = "MaterialSymbols.RoundedFilled.Bookmark",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.RoundedFilled.Bookmark: ImageVector
                 )
             }
         }.build()
-        return _bookmark!!
+        return cachedBookmark!!
     }
 
-private var _bookmark: ImageVector? = null
+private var cachedBookmark: ImageVector? = null

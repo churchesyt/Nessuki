@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.RoundedFilled.AddCircle: ImageVector
     get() {
-        if (_addCircle != null) {
-            return _addCircle!!
+        if (cachedAddCircle != null) {
+            return cachedAddCircle!!
         }
-        _addCircle = ImageVector.Builder(
+        cachedAddCircle = ImageVector.Builder(
             name = "MaterialSymbols.RoundedFilled.AddCircle",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.RoundedFilled.AddCircle: ImageVector
                 )
             }
         }.build()
-        return _addCircle!!
+        return cachedAddCircle!!
     }
 
-private var _addCircle: ImageVector? = null
+private var cachedAddCircle: ImageVector? = null

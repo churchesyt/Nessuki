@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.Forward10: ImageVector
     get() {
-        if (_forward10 != null) {
-            return _forward10!!
+        if (cachedForward10 != null) {
+            return cachedForward10!!
         }
-        _forward10 = ImageVector.Builder(
+        cachedForward10 = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.Forward10",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.Forward10: ImageVector
                 )
             }
         }.build()
-        return _forward10!!
+        return cachedForward10!!
     }
 
-private var _forward10: ImageVector? = null
+private var cachedForward10: ImageVector? = null

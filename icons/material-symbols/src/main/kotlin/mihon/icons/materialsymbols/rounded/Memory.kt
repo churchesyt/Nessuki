@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.Memory: ImageVector
     get() {
-        if (_memory != null) {
-            return _memory!!
+        if (cachedMemory != null) {
+            return cachedMemory!!
         }
-        _memory = ImageVector.Builder(
+        cachedMemory = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.Memory",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.Memory: ImageVector
                 )
             }
         }.build()
-        return _memory!!
+        return cachedMemory!!
     }
 
-private var _memory: ImageVector? = null
+private var cachedMemory: ImageVector? = null

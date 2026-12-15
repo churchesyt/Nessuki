@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.Subtitles: ImageVector
     get() {
-        if (_subtitles != null) {
-            return _subtitles!!
+        if (cachedSubtitles != null) {
+            return cachedSubtitles!!
         }
-        _subtitles = ImageVector.Builder(
+        cachedSubtitles = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.Subtitles",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.Subtitles: ImageVector
                 )
             }
         }.build()
-        return _subtitles!!
+        return cachedSubtitles!!
     }
 
-private var _subtitles: ImageVector? = null
+private var cachedSubtitles: ImageVector? = null

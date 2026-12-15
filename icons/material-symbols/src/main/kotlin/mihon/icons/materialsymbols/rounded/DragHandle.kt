@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.DragHandle: ImageVector
     get() {
-        if (_dragHandle != null) {
-            return _dragHandle!!
+        if (cachedDragHandle != null) {
+            return cachedDragHandle!!
         }
-        _dragHandle = ImageVector.Builder(
+        cachedDragHandle = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.DragHandle",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.DragHandle: ImageVector
                 )
             }
         }.build()
-        return _dragHandle!!
+        return cachedDragHandle!!
     }
 
-private var _dragHandle: ImageVector? = null
+private var cachedDragHandle: ImageVector? = null

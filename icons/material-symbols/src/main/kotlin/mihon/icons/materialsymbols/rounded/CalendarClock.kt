@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.CalendarClock: ImageVector
     get() {
-        if (_calendarClock != null) {
-            return _calendarClock!!
+        if (cachedCalendarClock != null) {
+            return cachedCalendarClock!!
         }
-        _calendarClock = ImageVector.Builder(
+        cachedCalendarClock = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.CalendarClock",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.CalendarClock: ImageVector
                 )
             }
         }.build()
-        return _calendarClock!!
+        return cachedCalendarClock!!
     }
 
-private var _calendarClock: ImageVector? = null
+private var cachedCalendarClock: ImageVector? = null

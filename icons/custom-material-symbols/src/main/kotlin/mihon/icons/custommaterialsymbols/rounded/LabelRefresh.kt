@@ -9,10 +9,10 @@ import mihon.icons.custommaterialsymbols.CustomMaterialSymbols
 
 val CustomMaterialSymbols.Rounded.LabelRefresh: ImageVector
     get() {
-        if (_labelRefresh != null) {
-            return _labelRefresh!!
+        if (cachedLabelRefresh != null) {
+            return cachedLabelRefresh!!
         }
-        _labelRefresh = ImageVector.Builder(
+        cachedLabelRefresh = ImageVector.Builder(
             name = "CustomMaterialSymbols.Rounded.LabelRefresh",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -28,7 +28,7 @@ val CustomMaterialSymbols.Rounded.LabelRefresh: ImageVector
                 pathData = PathParser().parsePathString("M6.03 22.006q-1.45 0-2.63-.74t-1.8-1.94q-.15-.27-.04-.57t.39-.43.56-.04.44.36q.43.83 1.24 1.34t1.84.52q1.45 0 2.48-1.02t1.02-2.48-1.02-2.47-2.48-1.03q-.72 0-1.35.26t-1.1.74h.7q.32 0 .54.21t.21.54-.21.54-.54.21H2.03q-.42 0-.71-.29-.29-.28-.29-.71v-2.25q0-.33.21-.54t.54-.21.54.21.21.54v.67q.68-.65 1.57-1.04.91-.38 1.93-.38 2.08 0 3.54 1.46t1.46 3.54-1.46 3.54-3.54 1.46").toNodes(),
             )
         }.build()
-        return _labelRefresh!!
+        return cachedLabelRefresh!!
     }
 
-private var _labelRefresh: ImageVector? = null
+private var cachedLabelRefresh: ImageVector? = null

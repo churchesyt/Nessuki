@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.RoundedFilled.KeyboardAlt: ImageVector
     get() {
-        if (_keyboardAlt != null) {
-            return _keyboardAlt!!
+        if (cachedKeyboardAlt != null) {
+            return cachedKeyboardAlt!!
         }
-        _keyboardAlt = ImageVector.Builder(
+        cachedKeyboardAlt = ImageVector.Builder(
             name = "MaterialSymbols.RoundedFilled.KeyboardAlt",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.RoundedFilled.KeyboardAlt: ImageVector
                 )
             }
         }.build()
-        return _keyboardAlt!!
+        return cachedKeyboardAlt!!
     }
 
-private var _keyboardAlt: ImageVector? = null
+private var cachedKeyboardAlt: ImageVector? = null

@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.TabClose: ImageVector
     get() {
-        if (_tabClose != null) {
-            return _tabClose!!
+        if (cachedTabClose != null) {
+            return cachedTabClose!!
         }
-        _tabClose = ImageVector.Builder(
+        cachedTabClose = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.TabClose",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.TabClose: ImageVector
                 )
             }
         }.build()
-        return _tabClose!!
+        return cachedTabClose!!
     }
 
-private var _tabClose: ImageVector? = null
+private var cachedTabClose: ImageVector? = null

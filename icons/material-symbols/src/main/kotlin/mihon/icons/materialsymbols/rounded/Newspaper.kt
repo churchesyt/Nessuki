@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.Newspaper: ImageVector
     get() {
-        if (_newspaper != null) {
-            return _newspaper!!
+        if (cachedNewspaper != null) {
+            return cachedNewspaper!!
         }
-        _newspaper = ImageVector.Builder(
+        cachedNewspaper = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.Newspaper",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.Newspaper: ImageVector
                 )
             }
         }.build()
-        return _newspaper!!
+        return cachedNewspaper!!
     }
 
-private var _newspaper: ImageVector? = null
+private var cachedNewspaper: ImageVector? = null

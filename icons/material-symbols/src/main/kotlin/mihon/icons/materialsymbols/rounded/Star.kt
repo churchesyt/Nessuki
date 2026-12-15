@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.Star: ImageVector
     get() {
-        if (_star != null) {
-            return _star!!
+        if (cachedStar != null) {
+            return cachedStar!!
         }
-        _star = ImageVector.Builder(
+        cachedStar = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.Star",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.Star: ImageVector
                 )
             }
         }.build()
-        return _star!!
+        return cachedStar!!
     }
 
-private var _star: ImageVector? = null
+private var cachedStar: ImageVector? = null

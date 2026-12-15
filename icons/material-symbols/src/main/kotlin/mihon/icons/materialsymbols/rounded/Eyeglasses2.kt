@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.Eyeglasses2: ImageVector
     get() {
-        if (_eyeglasses2 != null) {
-            return _eyeglasses2!!
+        if (cachedEyeglasses2 != null) {
+            return cachedEyeglasses2!!
         }
-        _eyeglasses2 = ImageVector.Builder(
+        cachedEyeglasses2 = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.Eyeglasses2",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.Eyeglasses2: ImageVector
                 )
             }
         }.build()
-        return _eyeglasses2!!
+        return cachedEyeglasses2!!
     }
 
-private var _eyeglasses2: ImageVector? = null
+private var cachedEyeglasses2: ImageVector? = null

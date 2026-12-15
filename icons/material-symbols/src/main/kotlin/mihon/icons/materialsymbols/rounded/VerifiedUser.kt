@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.VerifiedUser: ImageVector
     get() {
-        if (_verifiedUser != null) {
-            return _verifiedUser!!
+        if (cachedVerifiedUser != null) {
+            return cachedVerifiedUser!!
         }
-        _verifiedUser = ImageVector.Builder(
+        cachedVerifiedUser = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.VerifiedUser",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.VerifiedUser: ImageVector
                 )
             }
         }.build()
-        return _verifiedUser!!
+        return cachedVerifiedUser!!
     }
 
-private var _verifiedUser: ImageVector? = null
+private var cachedVerifiedUser: ImageVector? = null

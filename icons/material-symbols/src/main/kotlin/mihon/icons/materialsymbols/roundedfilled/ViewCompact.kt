@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.RoundedFilled.ViewCompact: ImageVector
     get() {
-        if (_viewCompact != null) {
-            return _viewCompact!!
+        if (cachedViewCompact != null) {
+            return cachedViewCompact!!
         }
-        _viewCompact = ImageVector.Builder(
+        cachedViewCompact = ImageVector.Builder(
             name = "MaterialSymbols.RoundedFilled.ViewCompact",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.RoundedFilled.ViewCompact: ImageVector
                 )
             }
         }.build()
-        return _viewCompact!!
+        return cachedViewCompact!!
     }
 
-private var _viewCompact: ImageVector? = null
+private var cachedViewCompact: ImageVector? = null

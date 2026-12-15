@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.AutoMirroredRounded.ChromeReaderMode: ImageVector
     get() {
-        if (_chromeReaderMode != null) {
-            return _chromeReaderMode!!
+        if (cachedChromeReaderMode != null) {
+            return cachedChromeReaderMode!!
         }
-        _chromeReaderMode = ImageVector.Builder(
+        cachedChromeReaderMode = ImageVector.Builder(
             name = "MaterialSymbols.AutoMirroredRounded.ChromeReaderMode",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -28,7 +28,7 @@ val MaterialSymbols.AutoMirroredRounded.ChromeReaderMode: ImageVector
                 )
             }
         }.build()
-        return _chromeReaderMode!!
+        return cachedChromeReaderMode!!
     }
 
-private var _chromeReaderMode: ImageVector? = null
+private var cachedChromeReaderMode: ImageVector? = null

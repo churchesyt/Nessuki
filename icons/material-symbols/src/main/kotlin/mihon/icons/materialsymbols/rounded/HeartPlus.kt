@@ -11,10 +11,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 // ANZ -->
 val MaterialSymbols.Rounded.HeartPlus: ImageVector
     get() {
-        if (_heartPlus != null) {
-            return _heartPlus!!
+        if (cachedHeartPlus != null) {
+            return cachedHeartPlus!!
         }
-        _heartPlus = ImageVector.Builder(
+        cachedHeartPlus = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.HeartPlus",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -28,8 +28,8 @@ val MaterialSymbols.Rounded.HeartPlus: ImageVector
                 )
             }
         }.build()
-        return _heartPlus!!
+        return cachedHeartPlus!!
     }
 
-private var _heartPlus: ImageVector? = null
+private var cachedHeartPlus: ImageVector? = null
 // ANZ <--

@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.RoundedFilled.HighQuality: ImageVector
     get() {
-        if (_highQuality != null) {
-            return _highQuality!!
+        if (cachedHighQuality != null) {
+            return cachedHighQuality!!
         }
-        _highQuality = ImageVector.Builder(
+        cachedHighQuality = ImageVector.Builder(
             name = "MaterialSymbols.RoundedFilled.HighQuality",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.RoundedFilled.HighQuality: ImageVector
                 )
             }
         }.build()
-        return _highQuality!!
+        return cachedHighQuality!!
     }
 
-private var _highQuality: ImageVector? = null
+private var cachedHighQuality: ImageVector? = null

@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.RocketLaunch: ImageVector
     get() {
-        if (_rocketLaunch != null) {
-            return _rocketLaunch!!
+        if (cachedRocketLaunch != null) {
+            return cachedRocketLaunch!!
         }
-        _rocketLaunch = ImageVector.Builder(
+        cachedRocketLaunch = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.RocketLaunch",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.RocketLaunch: ImageVector
                 )
             }
         }.build()
-        return _rocketLaunch!!
+        return cachedRocketLaunch!!
     }
 
-private var _rocketLaunch: ImageVector? = null
+private var cachedRocketLaunch: ImageVector? = null

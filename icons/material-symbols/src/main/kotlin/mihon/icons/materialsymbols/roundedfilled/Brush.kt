@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.RoundedFilled.Brush: ImageVector
     get() {
-        if (_brush != null) {
-            return _brush!!
+        if (cachedBrush != null) {
+            return cachedBrush!!
         }
-        _brush = ImageVector.Builder(
+        cachedBrush = ImageVector.Builder(
             name = "MaterialSymbols.RoundedFilled.Brush",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.RoundedFilled.Brush: ImageVector
                 )
             }
         }.build()
-        return _brush!!
+        return cachedBrush!!
     }
 
-private var _brush: ImageVector? = null
+private var cachedBrush: ImageVector? = null

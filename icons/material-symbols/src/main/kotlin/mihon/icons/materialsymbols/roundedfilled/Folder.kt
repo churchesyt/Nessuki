@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.RoundedFilled.Folder: ImageVector
     get() {
-        if (_folder != null) {
-            return _folder!!
+        if (cachedFolder != null) {
+            return cachedFolder!!
         }
-        _folder = ImageVector.Builder(
+        cachedFolder = ImageVector.Builder(
             name = "MaterialSymbols.RoundedFilled.Folder",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.RoundedFilled.Folder: ImageVector
                 )
             }
         }.build()
-        return _folder!!
+        return cachedFolder!!
     }
 
-private var _folder: ImageVector? = null
+private var cachedFolder: ImageVector? = null

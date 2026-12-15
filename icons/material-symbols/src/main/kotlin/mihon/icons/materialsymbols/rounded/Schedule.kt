@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.Schedule: ImageVector
     get() {
-        if (_schedule != null) {
-            return _schedule!!
+        if (cachedSchedule != null) {
+            return cachedSchedule!!
         }
-        _schedule = ImageVector.Builder(
+        cachedSchedule = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.Schedule",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.Schedule: ImageVector
                 )
             }
         }.build()
-        return _schedule!!
+        return cachedSchedule!!
     }
 
-private var _schedule: ImageVector? = null
+private var cachedSchedule: ImageVector? = null

@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.MusicNote: ImageVector
     get() {
-        if (_musicNote != null) {
-            return _musicNote!!
+        if (cachedMusicNote != null) {
+            return cachedMusicNote!!
         }
-        _musicNote = ImageVector.Builder(
+        cachedMusicNote = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.MusicNote",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.MusicNote: ImageVector
                 )
             }
         }.build()
-        return _musicNote!!
+        return cachedMusicNote!!
     }
 
-private var _musicNote: ImageVector? = null
+private var cachedMusicNote: ImageVector? = null

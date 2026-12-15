@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.Close: ImageVector
     get() {
-        if (_close != null) {
-            return _close!!
+        if (cachedClose != null) {
+            return cachedClose!!
         }
-        _close = ImageVector.Builder(
+        cachedClose = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.Close",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.Close: ImageVector
                 )
             }
         }.build()
-        return _close!!
+        return cachedClose!!
     }
 
-private var _close: ImageVector? = null
+private var cachedClose: ImageVector? = null

@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.SystemUpdateAlt: ImageVector
     get() {
-        if (_systemUpdateAlt != null) {
-            return _systemUpdateAlt!!
+        if (cachedSystemUpdateAlt != null) {
+            return cachedSystemUpdateAlt!!
         }
-        _systemUpdateAlt = ImageVector.Builder(
+        cachedSystemUpdateAlt = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.SystemUpdateAlt",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.SystemUpdateAlt: ImageVector
                 )
             }
         }.build()
-        return _systemUpdateAlt!!
+        return cachedSystemUpdateAlt!!
     }
 
-private var _systemUpdateAlt: ImageVector? = null
+private var cachedSystemUpdateAlt: ImageVector? = null

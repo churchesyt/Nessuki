@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.AutoMirroredRounded.Help: ImageVector
     get() {
-        if (_help != null) {
-            return _help!!
+        if (cachedHelp != null) {
+            return cachedHelp!!
         }
-        _help = ImageVector.Builder(
+        cachedHelp = ImageVector.Builder(
             name = "MaterialSymbols.AutoMirroredRounded.Help",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -28,7 +28,7 @@ val MaterialSymbols.AutoMirroredRounded.Help: ImageVector
                 )
             }
         }.build()
-        return _help!!
+        return cachedHelp!!
     }
 
-private var _help: ImageVector? = null
+private var cachedHelp: ImageVector? = null

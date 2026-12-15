@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.Shadow: ImageVector
     get() {
-        if (_shadow != null) {
-            return _shadow!!
+        if (cachedShadow != null) {
+            return cachedShadow!!
         }
-        _shadow = ImageVector.Builder(
+        cachedShadow = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.Shadow",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.Shadow: ImageVector
                 )
             }
         }.build()
-        return _shadow!!
+        return cachedShadow!!
     }
 
-private var _shadow: ImageVector? = null
+private var cachedShadow: ImageVector? = null

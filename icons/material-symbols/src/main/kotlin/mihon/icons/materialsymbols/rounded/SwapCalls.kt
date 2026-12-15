@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.SwapCalls: ImageVector
     get() {
-        if (_swapCalls != null) {
-            return _swapCalls!!
+        if (cachedSwapCalls != null) {
+            return cachedSwapCalls!!
         }
-        _swapCalls = ImageVector.Builder(
+        cachedSwapCalls = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.SwapCalls",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.SwapCalls: ImageVector
                 )
             }
         }.build()
-        return _swapCalls!!
+        return cachedSwapCalls!!
     }
 
-private var _swapCalls: ImageVector? = null
+private var cachedSwapCalls: ImageVector? = null

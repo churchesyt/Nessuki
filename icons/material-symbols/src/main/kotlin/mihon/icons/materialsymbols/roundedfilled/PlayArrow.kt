@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.RoundedFilled.PlayArrow: ImageVector
     get() {
-        if (_playArrow != null) {
-            return _playArrow!!
+        if (cachedPlayArrow != null) {
+            return cachedPlayArrow!!
         }
-        _playArrow = ImageVector.Builder(
+        cachedPlayArrow = ImageVector.Builder(
             name = "MaterialSymbols.RoundedFilled.PlayArrow",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.RoundedFilled.PlayArrow: ImageVector
                 )
             }
         }.build()
-        return _playArrow!!
+        return cachedPlayArrow!!
     }
 
-private var _playArrow: ImageVector? = null
+private var cachedPlayArrow: ImageVector? = null

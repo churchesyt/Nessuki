@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.StopCircle: ImageVector
     get() {
-        if (_stopCircle != null) {
-            return _stopCircle!!
+        if (cachedStopCircle != null) {
+            return cachedStopCircle!!
         }
-        _stopCircle = ImageVector.Builder(
+        cachedStopCircle = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.StopCircle",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.StopCircle: ImageVector
                 )
             }
         }.build()
-        return _stopCircle!!
+        return cachedStopCircle!!
     }
 
-private var _stopCircle: ImageVector? = null
+private var cachedStopCircle: ImageVector? = null

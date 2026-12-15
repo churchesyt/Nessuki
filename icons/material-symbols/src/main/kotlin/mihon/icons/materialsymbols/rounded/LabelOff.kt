@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.LabelOff: ImageVector
     get() {
-        if (_labelOff != null) {
-            return _labelOff!!
+        if (cachedLabelOff != null) {
+            return cachedLabelOff!!
         }
-        _labelOff = ImageVector.Builder(
+        cachedLabelOff = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.LabelOff",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.LabelOff: ImageVector
                 )
             }
         }.build()
-        return _labelOff!!
+        return cachedLabelOff!!
     }
 
-private var _labelOff: ImageVector? = null
+private var cachedLabelOff: ImageVector? = null

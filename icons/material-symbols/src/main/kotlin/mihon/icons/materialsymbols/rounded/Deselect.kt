@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.Deselect: ImageVector
     get() {
-        if (_deselect != null) {
-            return _deselect!!
+        if (cachedDeselect != null) {
+            return cachedDeselect!!
         }
-        _deselect = ImageVector.Builder(
+        cachedDeselect = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.Deselect",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.Deselect: ImageVector
                 )
             }
         }.build()
-        return _deselect!!
+        return cachedDeselect!!
     }
 
-private var _deselect: ImageVector? = null
+private var cachedDeselect: ImageVector? = null

@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.ArrowDropUp: ImageVector
     get() {
-        if (_arrowDropUp != null) {
-            return _arrowDropUp!!
+        if (cachedArrowDropUp != null) {
+            return cachedArrowDropUp!!
         }
-        _arrowDropUp = ImageVector.Builder(
+        cachedArrowDropUp = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.ArrowDropUp",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.ArrowDropUp: ImageVector
                 )
             }
         }.build()
-        return _arrowDropUp!!
+        return cachedArrowDropUp!!
     }
 
-private var _arrowDropUp: ImageVector? = null
+private var cachedArrowDropUp: ImageVector? = null

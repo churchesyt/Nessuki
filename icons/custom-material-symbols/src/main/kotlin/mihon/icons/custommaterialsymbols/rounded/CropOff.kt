@@ -10,10 +10,10 @@ import mihon.icons.custommaterialsymbols.CustomMaterialSymbols
 
 val CustomMaterialSymbols.Rounded.CropOff: ImageVector
     get() {
-        if (_cropOff != null) {
-            return _cropOff!!
+        if (cachedCropOff != null) {
+            return cachedCropOff!!
         }
-        _cropOff = ImageVector.Builder(
+        cachedCropOff = ImageVector.Builder(
             name = "CustomMaterialSymbols.Rounded.CropOff",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val CustomMaterialSymbols.Rounded.CropOff: ImageVector
                 )
             }
         }.build()
-        return _cropOff!!
+        return cachedCropOff!!
     }
 
-private var _cropOff: ImageVector? = null
+private var cachedCropOff: ImageVector? = null

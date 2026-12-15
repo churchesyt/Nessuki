@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.FormatItalic: ImageVector
     get() {
-        if (_formatItalic != null) {
-            return _formatItalic!!
+        if (cachedFormatItalic != null) {
+            return cachedFormatItalic!!
         }
-        _formatItalic = ImageVector.Builder(
+        cachedFormatItalic = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.FormatItalic",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.FormatItalic: ImageVector
                 )
             }
         }.build()
-        return _formatItalic!!
+        return cachedFormatItalic!!
     }
 
-private var _formatItalic: ImageVector? = null
+private var cachedFormatItalic: ImageVector? = null

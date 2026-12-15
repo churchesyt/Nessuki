@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.RoundedFilled.Warning: ImageVector
     get() {
-        if (_warning != null) {
-            return _warning!!
+        if (cachedWarning != null) {
+            return cachedWarning!!
         }
-        _warning = ImageVector.Builder(
+        cachedWarning = ImageVector.Builder(
             name = "MaterialSymbols.RoundedFilled.Warning",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.RoundedFilled.Warning: ImageVector
                 )
             }
         }.build()
-        return _warning!!
+        return cachedWarning!!
     }
 
-private var _warning: ImageVector? = null
+private var cachedWarning: ImageVector? = null

@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.RoundedFilled.Cancel: ImageVector
     get() {
-        if (_cancel != null) {
-            return _cancel!!
+        if (cachedCancel != null) {
+            return cachedCancel!!
         }
-        _cancel = ImageVector.Builder(
+        cachedCancel = ImageVector.Builder(
             name = "MaterialSymbols.RoundedFilled.Cancel",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.RoundedFilled.Cancel: ImageVector
                 )
             }
         }.build()
-        return _cancel!!
+        return cachedCancel!!
     }
 
-private var _cancel: ImageVector? = null
+private var cachedCancel: ImageVector? = null

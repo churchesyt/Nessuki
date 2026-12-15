@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.MobileLockPortrait: ImageVector
     get() {
-        if (_mobileLockPortrait != null) {
-            return _mobileLockPortrait!!
+        if (cachedMobileLockPortrait != null) {
+            return cachedMobileLockPortrait!!
         }
-        _mobileLockPortrait = ImageVector.Builder(
+        cachedMobileLockPortrait = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.MobileLockPortrait",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.MobileLockPortrait: ImageVector
                 )
             }
         }.build()
-        return _mobileLockPortrait!!
+        return cachedMobileLockPortrait!!
     }
 
-private var _mobileLockPortrait: ImageVector? = null
+private var cachedMobileLockPortrait: ImageVector? = null

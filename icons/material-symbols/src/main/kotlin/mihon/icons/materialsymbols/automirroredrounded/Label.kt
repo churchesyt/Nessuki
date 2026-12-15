@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.AutoMirroredRounded.Label: ImageVector
     get() {
-        if (_label != null) {
-            return _label!!
+        if (cachedLabel != null) {
+            return cachedLabel!!
         }
-        _label = ImageVector.Builder(
+        cachedLabel = ImageVector.Builder(
             name = "MaterialSymbols.AutoMirroredRounded.Label",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -28,7 +28,7 @@ val MaterialSymbols.AutoMirroredRounded.Label: ImageVector
                 )
             }
         }.build()
-        return _label!!
+        return cachedLabel!!
     }
 
-private var _label: ImageVector? = null
+private var cachedLabel: ImageVector? = null

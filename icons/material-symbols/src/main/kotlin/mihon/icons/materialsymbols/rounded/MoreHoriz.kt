@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.MoreHoriz: ImageVector
     get() {
-        if (_moreHoriz != null) {
-            return _moreHoriz!!
+        if (cachedMoreHoriz != null) {
+            return cachedMoreHoriz!!
         }
-        _moreHoriz = ImageVector.Builder(
+        cachedMoreHoriz = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.MoreHoriz",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.MoreHoriz: ImageVector
                 )
             }
         }.build()
-        return _moreHoriz!!
+        return cachedMoreHoriz!!
     }
 
-private var _moreHoriz: ImageVector? = null
+private var cachedMoreHoriz: ImageVector? = null

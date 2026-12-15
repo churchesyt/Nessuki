@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.ArrowDownward: ImageVector
     get() {
-        if (_arrowDownward != null) {
-            return _arrowDownward!!
+        if (cachedArrowDownward != null) {
+            return cachedArrowDownward!!
         }
-        _arrowDownward = ImageVector.Builder(
+        cachedArrowDownward = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.ArrowDownward",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.ArrowDownward: ImageVector
                 )
             }
         }.build()
-        return _arrowDownward!!
+        return cachedArrowDownward!!
     }
 
-private var _arrowDownward: ImageVector? = null
+private var cachedArrowDownward: ImageVector? = null

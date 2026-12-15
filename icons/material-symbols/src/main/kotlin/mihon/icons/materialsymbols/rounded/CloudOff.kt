@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.CloudOff: ImageVector
     get() {
-        if (_cloudOff != null) {
-            return _cloudOff!!
+        if (cachedCloudOff != null) {
+            return cachedCloudOff!!
         }
-        _cloudOff = ImageVector.Builder(
+        cachedCloudOff = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.CloudOff",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.CloudOff: ImageVector
                 )
             }
         }.build()
-        return _cloudOff!!
+        return cachedCloudOff!!
     }
 
-private var _cloudOff: ImageVector? = null
+private var cachedCloudOff: ImageVector? = null

@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.Crop: ImageVector
     get() {
-        if (_crop != null) {
-            return _crop!!
+        if (cachedCrop != null) {
+            return cachedCrop!!
         }
-        _crop = ImageVector.Builder(
+        cachedCrop = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.Crop",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.Crop: ImageVector
                 )
             }
         }.build()
-        return _crop!!
+        return cachedCrop!!
     }
 
-private var _crop: ImageVector? = null
+private var cachedCrop: ImageVector? = null

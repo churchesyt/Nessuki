@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.RestartAlt: ImageVector
     get() {
-        if (_restartAlt != null) {
-            return _restartAlt!!
+        if (cachedRestartAlt != null) {
+            return cachedRestartAlt!!
         }
-        _restartAlt = ImageVector.Builder(
+        cachedRestartAlt = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.RestartAlt",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.RestartAlt: ImageVector
                 )
             }
         }.build()
-        return _restartAlt!!
+        return cachedRestartAlt!!
     }
 
-private var _restartAlt: ImageVector? = null
+private var cachedRestartAlt: ImageVector? = null

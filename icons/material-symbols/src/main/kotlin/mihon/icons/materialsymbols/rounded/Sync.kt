@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.Sync: ImageVector
     get() {
-        if (_sync != null) {
-            return _sync!!
+        if (cachedSync != null) {
+            return cachedSync!!
         }
-        _sync = ImageVector.Builder(
+        cachedSync = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.Sync",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.Sync: ImageVector
                 )
             }
         }.build()
-        return _sync!!
+        return cachedSync!!
     }
 
-private var _sync: ImageVector? = null
+private var cachedSync: ImageVector? = null

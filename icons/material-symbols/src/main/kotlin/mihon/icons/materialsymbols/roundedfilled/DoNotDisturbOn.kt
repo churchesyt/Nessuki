@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.RoundedFilled.DoNotDisturbOn: ImageVector
     get() {
-        if (_doNotDisturbOn != null) {
-            return _doNotDisturbOn!!
+        if (cachedDoNotDisturbOn != null) {
+            return cachedDoNotDisturbOn!!
         }
-        _doNotDisturbOn = ImageVector.Builder(
+        cachedDoNotDisturbOn = ImageVector.Builder(
             name = "MaterialSymbols.RoundedFilled.DoNotDisturbOn",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.RoundedFilled.DoNotDisturbOn: ImageVector
                 )
             }
         }.build()
-        return _doNotDisturbOn!!
+        return cachedDoNotDisturbOn!!
     }
 
-private var _doNotDisturbOn: ImageVector? = null
+private var cachedDoNotDisturbOn: ImageVector? = null

@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.HourglassEmpty: ImageVector
     get() {
-        if (_hourglassEmpty != null) {
-            return _hourglassEmpty!!
+        if (cachedHourglassEmpty != null) {
+            return cachedHourglassEmpty!!
         }
-        _hourglassEmpty = ImageVector.Builder(
+        cachedHourglassEmpty = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.HourglassEmpty",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.HourglassEmpty: ImageVector
                 )
             }
         }.build()
-        return _hourglassEmpty!!
+        return cachedHourglassEmpty!!
     }
 
-private var _hourglassEmpty: ImageVector? = null
+private var cachedHourglassEmpty: ImageVector? = null

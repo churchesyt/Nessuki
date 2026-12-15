@@ -10,10 +10,10 @@ import mihon.icons.custommaterialsymbols.CustomMaterialSymbols
 
 val CustomMaterialSymbols.Rounded.ReaderLeftToRight: ImageVector
     get() {
-        if (_readerLeftToRight != null) {
-            return _readerLeftToRight!!
+        if (cachedReaderLeftToRight != null) {
+            return cachedReaderLeftToRight!!
         }
-        _readerLeftToRight = ImageVector.Builder(
+        cachedReaderLeftToRight = ImageVector.Builder(
             name = "CustomMaterialSymbols.Rounded.ReaderLeftToRight",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val CustomMaterialSymbols.Rounded.ReaderLeftToRight: ImageVector
                 )
             }
         }.build()
-        return _readerLeftToRight!!
+        return cachedReaderLeftToRight!!
     }
 
-private var _readerLeftToRight: ImageVector? = null
+private var cachedReaderLeftToRight: ImageVector? = null

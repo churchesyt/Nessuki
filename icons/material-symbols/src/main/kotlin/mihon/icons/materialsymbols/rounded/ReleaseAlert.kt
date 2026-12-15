@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.ReleaseAlert: ImageVector
     get() {
-        if (_releaseAlert != null) {
-            return _releaseAlert!!
+        if (cachedReleaseAlert != null) {
+            return cachedReleaseAlert!!
         }
-        _releaseAlert = ImageVector.Builder(
+        cachedReleaseAlert = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.ReleaseAlert",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.ReleaseAlert: ImageVector
                 )
             }
         }.build()
-        return _releaseAlert!!
+        return cachedReleaseAlert!!
     }
 
-private var _releaseAlert: ImageVector? = null
+private var cachedReleaseAlert: ImageVector? = null

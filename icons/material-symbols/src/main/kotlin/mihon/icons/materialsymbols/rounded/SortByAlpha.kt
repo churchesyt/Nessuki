@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.SortByAlpha: ImageVector
     get() {
-        if (_sortByAlpha != null) {
-            return _sortByAlpha!!
+        if (cachedSortByAlpha != null) {
+            return cachedSortByAlpha!!
         }
-        _sortByAlpha = ImageVector.Builder(
+        cachedSortByAlpha = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.SortByAlpha",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.SortByAlpha: ImageVector
                 )
             }
         }.build()
-        return _sortByAlpha!!
+        return cachedSortByAlpha!!
     }
 
-private var _sortByAlpha: ImageVector? = null
+private var cachedSortByAlpha: ImageVector? = null

@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.RoundedFilled.FastForward: ImageVector
     get() {
-        if (_fastForward != null) {
-            return _fastForward!!
+        if (cachedFastForward != null) {
+            return cachedFastForward!!
         }
-        _fastForward = ImageVector.Builder(
+        cachedFastForward = ImageVector.Builder(
             name = "MaterialSymbols.RoundedFilled.FastForward",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.RoundedFilled.FastForward: ImageVector
                 )
             }
         }.build()
-        return _fastForward!!
+        return cachedFastForward!!
     }
 
-private var _fastForward: ImageVector? = null
+private var cachedFastForward: ImageVector? = null

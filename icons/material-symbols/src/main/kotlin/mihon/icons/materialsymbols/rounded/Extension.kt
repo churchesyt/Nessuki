@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.Extension: ImageVector
     get() {
-        if (_extension != null) {
-            return _extension!!
+        if (cachedExtension != null) {
+            return cachedExtension!!
         }
-        _extension = ImageVector.Builder(
+        cachedExtension = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.Extension",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.Extension: ImageVector
                 )
             }
         }.build()
-        return _extension!!
+        return cachedExtension!!
     }
 
-private var _extension: ImageVector? = null
+private var cachedExtension: ImageVector? = null

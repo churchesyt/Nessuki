@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.Remove: ImageVector
     get() {
-        if (_remove != null) {
-            return _remove!!
+        if (cachedRemove != null) {
+            return cachedRemove!!
         }
-        _remove = ImageVector.Builder(
+        cachedRemove = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.Remove",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.Remove: ImageVector
                 )
             }
         }.build()
-        return _remove!!
+        return cachedRemove!!
     }
 
-private var _remove: ImageVector? = null
+private var cachedRemove: ImageVector? = null

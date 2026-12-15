@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.QueryStats: ImageVector
     get() {
-        if (_queryStats != null) {
-            return _queryStats!!
+        if (cachedQueryStats != null) {
+            return cachedQueryStats!!
         }
-        _queryStats = ImageVector.Builder(
+        cachedQueryStats = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.QueryStats",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.QueryStats: ImageVector
                 )
             }
         }.build()
-        return _queryStats!!
+        return cachedQueryStats!!
     }
 
-private var _queryStats: ImageVector? = null
+private var cachedQueryStats: ImageVector? = null

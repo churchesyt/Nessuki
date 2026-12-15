@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.RoundedFilled.Palette: ImageVector
     get() {
-        if (_palette != null) {
-            return _palette!!
+        if (cachedPalette != null) {
+            return cachedPalette!!
         }
-        _palette = ImageVector.Builder(
+        cachedPalette = ImageVector.Builder(
             name = "MaterialSymbols.RoundedFilled.Palette",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.RoundedFilled.Palette: ImageVector
                 )
             }
         }.build()
-        return _palette!!
+        return cachedPalette!!
     }
 
-private var _palette: ImageVector? = null
+private var cachedPalette: ImageVector? = null

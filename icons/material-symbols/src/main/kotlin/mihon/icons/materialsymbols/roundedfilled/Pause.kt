@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.RoundedFilled.Pause: ImageVector
     get() {
-        if (_pause != null) {
-            return _pause!!
+        if (cachedPause != null) {
+            return cachedPause!!
         }
-        _pause = ImageVector.Builder(
+        cachedPause = ImageVector.Builder(
             name = "MaterialSymbols.RoundedFilled.Pause",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.RoundedFilled.Pause: ImageVector
                 )
             }
         }.build()
-        return _pause!!
+        return cachedPause!!
     }
 
-private var _pause: ImageVector? = null
+private var cachedPause: ImageVector? = null

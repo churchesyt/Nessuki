@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.RoundedFilled.LockOpen: ImageVector
     get() {
-        if (_lockOpen != null) {
-            return _lockOpen!!
+        if (cachedLockOpen != null) {
+            return cachedLockOpen!!
         }
-        _lockOpen = ImageVector.Builder(
+        cachedLockOpen = ImageVector.Builder(
             name = "MaterialSymbols.RoundedFilled.LockOpen",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.RoundedFilled.LockOpen: ImageVector
                 )
             }
         }.build()
-        return _lockOpen!!
+        return cachedLockOpen!!
     }
 
-private var _lockOpen: ImageVector? = null
+private var cachedLockOpen: ImageVector? = null

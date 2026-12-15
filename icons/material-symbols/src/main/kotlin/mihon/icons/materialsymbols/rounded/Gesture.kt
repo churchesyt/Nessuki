@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.Gesture: ImageVector
     get() {
-        if (_gesture != null) {
-            return _gesture!!
+        if (cachedGesture != null) {
+            return cachedGesture!!
         }
-        _gesture = ImageVector.Builder(
+        cachedGesture = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.Gesture",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.Gesture: ImageVector
                 )
             }
         }.build()
-        return _gesture!!
+        return cachedGesture!!
     }
 
-private var _gesture: ImageVector? = null
+private var cachedGesture: ImageVector? = null

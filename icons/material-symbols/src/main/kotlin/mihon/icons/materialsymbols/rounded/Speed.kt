@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.Speed: ImageVector
     get() {
-        if (_speed != null) {
-            return _speed!!
+        if (cachedSpeed != null) {
+            return cachedSpeed!!
         }
-        _speed = ImageVector.Builder(
+        cachedSpeed = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.Speed",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.Speed: ImageVector
                 )
             }
         }.build()
-        return _speed!!
+        return cachedSpeed!!
     }
 
-private var _speed: ImageVector? = null
+private var cachedSpeed: ImageVector? = null

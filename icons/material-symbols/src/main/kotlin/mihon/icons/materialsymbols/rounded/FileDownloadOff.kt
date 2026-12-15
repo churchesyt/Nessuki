@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.FileDownloadOff: ImageVector
     get() {
-        if (_fileDownloadOff != null) {
-            return _fileDownloadOff!!
+        if (cachedFileDownloadOff != null) {
+            return cachedFileDownloadOff!!
         }
-        _fileDownloadOff = ImageVector.Builder(
+        cachedFileDownloadOff = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.FileDownloadOff",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.FileDownloadOff: ImageVector
                 )
             }
         }.build()
-        return _fileDownloadOff!!
+        return cachedFileDownloadOff!!
     }
 
-private var _fileDownloadOff: ImageVector? = null
+private var cachedFileDownloadOff: ImageVector? = null

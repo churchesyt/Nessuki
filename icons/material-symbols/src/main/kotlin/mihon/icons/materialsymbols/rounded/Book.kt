@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.Book: ImageVector
     get() {
-        if (_book != null) {
-            return _book!!
+        if (cachedBook != null) {
+            return cachedBook!!
         }
-        _book = ImageVector.Builder(
+        cachedBook = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.Book",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.Book: ImageVector
                 )
             }
         }.build()
-        return _book!!
+        return cachedBook!!
     }
 
-private var _book: ImageVector? = null
+private var cachedBook: ImageVector? = null

@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.RoundedFilled.Visibility: ImageVector
     get() {
-        if (_visibility != null) {
-            return _visibility!!
+        if (cachedVisibility != null) {
+            return cachedVisibility!!
         }
-        _visibility = ImageVector.Builder(
+        cachedVisibility = ImageVector.Builder(
             name = "MaterialSymbols.RoundedFilled.Visibility",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.RoundedFilled.Visibility: ImageVector
                 )
             }
         }.build()
-        return _visibility!!
+        return cachedVisibility!!
     }
 
-private var _visibility: ImageVector? = null
+private var cachedVisibility: ImageVector? = null

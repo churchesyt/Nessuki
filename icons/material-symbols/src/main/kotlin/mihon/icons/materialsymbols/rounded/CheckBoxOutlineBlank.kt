@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.CheckBoxOutlineBlank: ImageVector
     get() {
-        if (_checkBoxOutlineBlank != null) {
-            return _checkBoxOutlineBlank!!
+        if (cachedCheckBoxOutlineBlank != null) {
+            return cachedCheckBoxOutlineBlank!!
         }
-        _checkBoxOutlineBlank = ImageVector.Builder(
+        cachedCheckBoxOutlineBlank = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.CheckBoxOutlineBlank",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.CheckBoxOutlineBlank: ImageVector
                 )
             }
         }.build()
-        return _checkBoxOutlineBlank!!
+        return cachedCheckBoxOutlineBlank!!
     }
 
-private var _checkBoxOutlineBlank: ImageVector? = null
+private var cachedCheckBoxOutlineBlank: ImageVector? = null

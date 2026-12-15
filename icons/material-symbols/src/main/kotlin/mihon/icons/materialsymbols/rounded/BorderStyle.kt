@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.BorderStyle: ImageVector
     get() {
-        if (_borderStyle != null) {
-            return _borderStyle!!
+        if (cachedBorderStyle != null) {
+            return cachedBorderStyle!!
         }
-        _borderStyle = ImageVector.Builder(
+        cachedBorderStyle = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.BorderStyle",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.BorderStyle: ImageVector
                 )
             }
         }.build()
-        return _borderStyle!!
+        return cachedBorderStyle!!
     }
 
-private var _borderStyle: ImageVector? = null
+private var cachedBorderStyle: ImageVector? = null

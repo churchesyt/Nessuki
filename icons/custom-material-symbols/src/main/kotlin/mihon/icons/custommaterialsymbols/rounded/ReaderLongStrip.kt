@@ -10,10 +10,10 @@ import mihon.icons.custommaterialsymbols.CustomMaterialSymbols
 
 val CustomMaterialSymbols.Rounded.ReaderLongStrip: ImageVector
     get() {
-        if (_readerLongStrip != null) {
-            return _readerLongStrip!!
+        if (cachedReaderLongStrip != null) {
+            return cachedReaderLongStrip!!
         }
-        _readerLongStrip = ImageVector.Builder(
+        cachedReaderLongStrip = ImageVector.Builder(
             name = "CustomMaterialSymbols.Rounded.ReaderLongStrip",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val CustomMaterialSymbols.Rounded.ReaderLongStrip: ImageVector
                 )
             }
         }.build()
-        return _readerLongStrip!!
+        return cachedReaderLongStrip!!
     }
 
-private var _readerLongStrip: ImageVector? = null
+private var cachedReaderLongStrip: ImageVector? = null

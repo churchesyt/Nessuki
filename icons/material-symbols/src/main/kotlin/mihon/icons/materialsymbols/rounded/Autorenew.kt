@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.Autorenew: ImageVector
     get() {
-        if (_autorenew != null) {
-            return _autorenew!!
+        if (cachedAutorenew != null) {
+            return cachedAutorenew!!
         }
-        _autorenew = ImageVector.Builder(
+        cachedAutorenew = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.Autorenew",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.Autorenew: ImageVector
                 )
             }
         }.build()
-        return _autorenew!!
+        return cachedAutorenew!!
     }
 
-private var _autorenew: ImageVector? = null
+private var cachedAutorenew: ImageVector? = null

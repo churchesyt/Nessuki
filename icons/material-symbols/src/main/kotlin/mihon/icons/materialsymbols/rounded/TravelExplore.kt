@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.TravelExplore: ImageVector
     get() {
-        if (_travelExplore != null) {
-            return _travelExplore!!
+        if (cachedTravelExplore != null) {
+            return cachedTravelExplore!!
         }
-        _travelExplore = ImageVector.Builder(
+        cachedTravelExplore = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.TravelExplore",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.TravelExplore: ImageVector
                 )
             }
         }.build()
-        return _travelExplore!!
+        return cachedTravelExplore!!
     }
 
-private var _travelExplore: ImageVector? = null
+private var cachedTravelExplore: ImageVector? = null

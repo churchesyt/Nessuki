@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.FormatAlignJustify: ImageVector
     get() {
-        if (_formatAlignJustify != null) {
-            return _formatAlignJustify!!
+        if (cachedFormatAlignJustify != null) {
+            return cachedFormatAlignJustify!!
         }
-        _formatAlignJustify = ImageVector.Builder(
+        cachedFormatAlignJustify = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.FormatAlignJustify",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.FormatAlignJustify: ImageVector
                 )
             }
         }.build()
-        return _formatAlignJustify!!
+        return cachedFormatAlignJustify!!
     }
 
-private var _formatAlignJustify: ImageVector? = null
+private var cachedFormatAlignJustify: ImageVector? = null

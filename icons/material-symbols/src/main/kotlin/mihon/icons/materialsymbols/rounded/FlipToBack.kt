@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.FlipToBack: ImageVector
     get() {
-        if (_flipToBack != null) {
-            return _flipToBack!!
+        if (cachedFlipToBack != null) {
+            return cachedFlipToBack!!
         }
-        _flipToBack = ImageVector.Builder(
+        cachedFlipToBack = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.FlipToBack",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.FlipToBack: ImageVector
                 )
             }
         }.build()
-        return _flipToBack!!
+        return cachedFlipToBack!!
     }
 
-private var _flipToBack: ImageVector? = null
+private var cachedFlipToBack: ImageVector? = null

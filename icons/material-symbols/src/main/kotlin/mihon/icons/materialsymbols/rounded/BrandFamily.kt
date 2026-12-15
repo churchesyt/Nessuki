@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.BrandFamily: ImageVector
     get() {
-        if (_brandFamily != null) {
-            return _brandFamily!!
+        if (cachedBrandFamily != null) {
+            return cachedBrandFamily!!
         }
-        _brandFamily = ImageVector.Builder(
+        cachedBrandFamily = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.BrandFamily",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.BrandFamily: ImageVector
                 )
             }
         }.build()
-        return _brandFamily!!
+        return cachedBrandFamily!!
     }
 
-private var _brandFamily: ImageVector? = null
+private var cachedBrandFamily: ImageVector? = null

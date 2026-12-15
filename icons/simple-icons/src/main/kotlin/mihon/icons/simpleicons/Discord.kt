@@ -8,10 +8,10 @@ import androidx.compose.ui.unit.dp
 
 val SimpleIcons.Discord: ImageVector
     get() {
-        if (_discord != null) {
-            return _discord!!
+        if (cachedDiscord != null) {
+            return cachedDiscord!!
         }
-        _discord = ImageVector.Builder(
+        cachedDiscord = ImageVector.Builder(
             name = "SimpleIcons.Discord",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -67,7 +67,7 @@ val SimpleIcons.Discord: ImageVector
             }
             // ANZ <--
         }.build()
-        return _discord!!
+        return cachedDiscord!!
     }
 
-private var _discord: ImageVector? = null
+private var cachedDiscord: ImageVector? = null

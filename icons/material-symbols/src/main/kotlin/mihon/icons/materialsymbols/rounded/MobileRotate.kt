@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.MobileRotate: ImageVector
     get() {
-        if (_mobileRotate != null) {
-            return _mobileRotate!!
+        if (cachedMobileRotate != null) {
+            return cachedMobileRotate!!
         }
-        _mobileRotate = ImageVector.Builder(
+        cachedMobileRotate = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.MobileRotate",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.MobileRotate: ImageVector
                 )
             }
         }.build()
-        return _mobileRotate!!
+        return cachedMobileRotate!!
     }
 
-private var _mobileRotate: ImageVector? = null
+private var cachedMobileRotate: ImageVector? = null

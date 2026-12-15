@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.Favorite: ImageVector
     get() {
-        if (_favorite != null) {
-            return _favorite!!
+        if (cachedFavorite != null) {
+            return cachedFavorite!!
         }
-        _favorite = ImageVector.Builder(
+        cachedFavorite = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.Favorite",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.Favorite: ImageVector
                 )
             }
         }.build()
-        return _favorite!!
+        return cachedFavorite!!
     }
 
-private var _favorite: ImageVector? = null
+private var cachedFavorite: ImageVector? = null

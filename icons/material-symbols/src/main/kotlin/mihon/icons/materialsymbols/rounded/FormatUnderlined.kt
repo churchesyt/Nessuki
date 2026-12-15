@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.FormatUnderlined: ImageVector
     get() {
-        if (_formatUnderlined != null) {
-            return _formatUnderlined!!
+        if (cachedFormatUnderlined != null) {
+            return cachedFormatUnderlined!!
         }
-        _formatUnderlined = ImageVector.Builder(
+        cachedFormatUnderlined = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.FormatUnderlined",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.FormatUnderlined: ImageVector
                 )
             }
         }.build()
-        return _formatUnderlined!!
+        return cachedFormatUnderlined!!
     }
 
-private var _formatUnderlined: ImageVector? = null
+private var cachedFormatUnderlined: ImageVector? = null

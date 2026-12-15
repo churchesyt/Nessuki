@@ -10,10 +10,10 @@ import mihon.icons.custommaterialsymbols.CustomMaterialSymbols
 
 val CustomMaterialSymbols.Rounded.Cast3: ImageVector
     get() {
-        if (_cast3 != null) {
-            return _cast3!!
+        if (cachedCast3 != null) {
+            return cachedCast3!!
         }
-        _cast3 = ImageVector.Builder(
+        cachedCast3 = ImageVector.Builder(
             name = "CustomMaterialSymbols.Rounded.Cast3",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -41,7 +41,7 @@ val CustomMaterialSymbols.Rounded.Cast3: ImageVector
                 )
             }
         }.build()
-        return _cast3!!
+        return cachedCast3!!
     }
 
-private var _cast3: ImageVector? = null
+private var cachedCast3: ImageVector? = null

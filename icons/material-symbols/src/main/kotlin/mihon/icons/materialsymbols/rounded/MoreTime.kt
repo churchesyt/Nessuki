@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.MoreTime: ImageVector
     get() {
-        if (_moreTime != null) {
-            return _moreTime!!
+        if (cachedMoreTime != null) {
+            return cachedMoreTime!!
         }
-        _moreTime = ImageVector.Builder(
+        cachedMoreTime = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.MoreTime",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.MoreTime: ImageVector
                 )
             }
         }.build()
-        return _moreTime!!
+        return cachedMoreTime!!
     }
 
-private var _moreTime: ImageVector? = null
+private var cachedMoreTime: ImageVector? = null

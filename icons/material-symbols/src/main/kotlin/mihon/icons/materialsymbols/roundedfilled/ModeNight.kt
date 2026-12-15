@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.RoundedFilled.ModeNight: ImageVector
     get() {
-        if (_modeNight != null) {
-            return _modeNight!!
+        if (cachedModeNight != null) {
+            return cachedModeNight!!
         }
-        _modeNight = ImageVector.Builder(
+        cachedModeNight = ImageVector.Builder(
             name = "MaterialSymbols.RoundedFilled.ModeNight",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.RoundedFilled.ModeNight: ImageVector
                 )
             }
         }.build()
-        return _modeNight!!
+        return cachedModeNight!!
     }
 
-private var _modeNight: ImageVector? = null
+private var cachedModeNight: ImageVector? = null

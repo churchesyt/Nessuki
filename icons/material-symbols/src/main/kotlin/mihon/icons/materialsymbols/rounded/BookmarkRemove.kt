@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.BookmarkRemove: ImageVector
     get() {
-        if (_bookmarkRemove != null) {
-            return _bookmarkRemove!!
+        if (cachedBookmarkRemove != null) {
+            return cachedBookmarkRemove!!
         }
-        _bookmarkRemove = ImageVector.Builder(
+        cachedBookmarkRemove = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.BookmarkRemove",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.BookmarkRemove: ImageVector
                 )
             }
         }.build()
-        return _bookmarkRemove!!
+        return cachedBookmarkRemove!!
     }
 
-private var _bookmarkRemove: ImageVector? = null
+private var cachedBookmarkRemove: ImageVector? = null

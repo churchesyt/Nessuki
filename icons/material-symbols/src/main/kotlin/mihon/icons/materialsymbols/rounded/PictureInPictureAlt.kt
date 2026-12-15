@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.PictureInPictureAlt: ImageVector
     get() {
-        if (_pictureInPictureAlt != null) {
-            return _pictureInPictureAlt!!
+        if (cachedPictureInPictureAlt != null) {
+            return cachedPictureInPictureAlt!!
         }
-        _pictureInPictureAlt = ImageVector.Builder(
+        cachedPictureInPictureAlt = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.PictureInPictureAlt",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.PictureInPictureAlt: ImageVector
                 )
             }
         }.build()
-        return _pictureInPictureAlt!!
+        return cachedPictureInPictureAlt!!
     }
 
-private var _pictureInPictureAlt: ImageVector? = null
+private var cachedPictureInPictureAlt: ImageVector? = null

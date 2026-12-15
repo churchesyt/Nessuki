@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.Tune: ImageVector
     get() {
-        if (_tune != null) {
-            return _tune!!
+        if (cachedTune != null) {
+            return cachedTune!!
         }
-        _tune = ImageVector.Builder(
+        cachedTune = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.Tune",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.Tune: ImageVector
                 )
             }
         }.build()
-        return _tune!!
+        return cachedTune!!
     }
 
-private var _tune: ImageVector? = null
+private var cachedTune: ImageVector? = null

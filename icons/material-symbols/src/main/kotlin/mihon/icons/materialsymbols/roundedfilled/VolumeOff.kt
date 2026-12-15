@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.RoundedFilled.VolumeOff: ImageVector
     get() {
-        if (_volumeOff != null) {
-            return _volumeOff!!
+        if (cachedVolumeOff != null) {
+            return cachedVolumeOff!!
         }
-        _volumeOff = ImageVector.Builder(
+        cachedVolumeOff = ImageVector.Builder(
             name = "MaterialSymbols.RoundedFilled.VolumeOff",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.RoundedFilled.VolumeOff: ImageVector
                 )
             }
         }.build()
-        return _volumeOff!!
+        return cachedVolumeOff!!
     }
 
-private var _volumeOff: ImageVector? = null
+private var cachedVolumeOff: ImageVector? = null

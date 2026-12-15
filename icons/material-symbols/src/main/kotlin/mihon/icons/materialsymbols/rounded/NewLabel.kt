@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.NewLabel: ImageVector
     get() {
-        if (_newLabel != null) {
-            return _newLabel!!
+        if (cachedNewLabel != null) {
+            return cachedNewLabel!!
         }
-        _newLabel = ImageVector.Builder(
+        cachedNewLabel = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.NewLabel",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.NewLabel: ImageVector
                 )
             }
         }.build()
-        return _newLabel!!
+        return cachedNewLabel!!
     }
 
-private var _newLabel: ImageVector? = null
+private var cachedNewLabel: ImageVector? = null

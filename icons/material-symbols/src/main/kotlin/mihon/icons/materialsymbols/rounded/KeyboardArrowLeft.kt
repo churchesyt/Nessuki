@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.KeyboardArrowLeft: ImageVector
     get() {
-        if (_keyboardArrowLeft != null) {
-            return _keyboardArrowLeft!!
+        if (cachedKeyboardArrowLeft != null) {
+            return cachedKeyboardArrowLeft!!
         }
-        _keyboardArrowLeft = ImageVector.Builder(
+        cachedKeyboardArrowLeft = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.KeyboardArrowLeft",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.KeyboardArrowLeft: ImageVector
                 )
             }
         }.build()
-        return _keyboardArrowLeft!!
+        return cachedKeyboardArrowLeft!!
     }
 
-private var _keyboardArrowLeft: ImageVector? = null
+private var cachedKeyboardArrowLeft: ImageVector? = null

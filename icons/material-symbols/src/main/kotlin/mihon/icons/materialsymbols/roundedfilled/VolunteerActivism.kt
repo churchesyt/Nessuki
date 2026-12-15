@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.RoundedFilled.VolunteerActivism: ImageVector
     get() {
-        if (_volunteerActivism != null) {
-            return _volunteerActivism!!
+        if (cachedVolunteerActivism != null) {
+            return cachedVolunteerActivism!!
         }
-        _volunteerActivism = ImageVector.Builder(
+        cachedVolunteerActivism = ImageVector.Builder(
             name = "MaterialSymbols.RoundedFilled.VolunteerActivism",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.RoundedFilled.VolunteerActivism: ImageVector
                 )
             }
         }.build()
-        return _volunteerActivism!!
+        return cachedVolunteerActivism!!
     }
 
-private var _volunteerActivism: ImageVector? = null
+private var cachedVolunteerActivism: ImageVector? = null

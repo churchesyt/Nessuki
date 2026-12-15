@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.VideoSettings: ImageVector
     get() {
-        if (_videoSettings != null) {
-            return _videoSettings!!
+        if (cachedVideoSettings != null) {
+            return cachedVideoSettings!!
         }
-        _videoSettings = ImageVector.Builder(
+        cachedVideoSettings = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.VideoSettings",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.VideoSettings: ImageVector
                 )
             }
         }.build()
-        return _videoSettings!!
+        return cachedVideoSettings!!
     }
 
-private var _videoSettings: ImageVector? = null
+private var cachedVideoSettings: ImageVector? = null

@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.MobileLockLandscape: ImageVector
     get() {
-        if (_mobileLockLandscape != null) {
-            return _mobileLockLandscape!!
+        if (cachedMobileLockLandscape != null) {
+            return cachedMobileLockLandscape!!
         }
-        _mobileLockLandscape = ImageVector.Builder(
+        cachedMobileLockLandscape = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.MobileLockLandscape",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.MobileLockLandscape: ImageVector
                 )
             }
         }.build()
-        return _mobileLockLandscape!!
+        return cachedMobileLockLandscape!!
     }
 
-private var _mobileLockLandscape: ImageVector? = null
+private var cachedMobileLockLandscape: ImageVector? = null

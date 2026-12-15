@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.ChevronRight: ImageVector
     get() {
-        if (_chevronRight != null) {
-            return _chevronRight!!
+        if (cachedChevronRight != null) {
+            return cachedChevronRight!!
         }
-        _chevronRight = ImageVector.Builder(
+        cachedChevronRight = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.ChevronRight",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.ChevronRight: ImageVector
                 )
             }
         }.build()
-        return _chevronRight!!
+        return cachedChevronRight!!
     }
 
-private var _chevronRight: ImageVector? = null
+private var cachedChevronRight: ImageVector? = null

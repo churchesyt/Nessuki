@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.UpdateDisabled: ImageVector
     get() {
-        if (_updateDisabled != null) {
-            return _updateDisabled!!
+        if (cachedUpdateDisabled != null) {
+            return cachedUpdateDisabled!!
         }
-        _updateDisabled = ImageVector.Builder(
+        cachedUpdateDisabled = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.UpdateDisabled",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.UpdateDisabled: ImageVector
                 )
             }
         }.build()
-        return _updateDisabled!!
+        return cachedUpdateDisabled!!
     }
 
-private var _updateDisabled: ImageVector? = null
+private var cachedUpdateDisabled: ImageVector? = null

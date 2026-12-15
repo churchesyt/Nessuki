@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.EditNote: ImageVector
     get() {
-        if (_editNote != null) {
-            return _editNote!!
+        if (cachedEditNote != null) {
+            return cachedEditNote!!
         }
-        _editNote = ImageVector.Builder(
+        cachedEditNote = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.EditNote",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.EditNote: ImageVector
                 )
             }
         }.build()
-        return _editNote!!
+        return cachedEditNote!!
     }
 
-private var _editNote: ImageVector? = null
+private var cachedEditNote: ImageVector? = null

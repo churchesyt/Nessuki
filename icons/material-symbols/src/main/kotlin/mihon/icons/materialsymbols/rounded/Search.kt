@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.Search: ImageVector
     get() {
-        if (_search != null) {
-            return _search!!
+        if (cachedSearch != null) {
+            return cachedSearch!!
         }
-        _search = ImageVector.Builder(
+        cachedSearch = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.Search",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.Search: ImageVector
                 )
             }
         }.build()
-        return _search!!
+        return cachedSearch!!
     }
 
-private var _search: ImageVector? = null
+private var cachedSearch: ImageVector? = null

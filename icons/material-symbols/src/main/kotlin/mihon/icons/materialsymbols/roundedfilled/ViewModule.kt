@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.RoundedFilled.ViewModule: ImageVector
     get() {
-        if (_viewModule != null) {
-            return _viewModule!!
+        if (cachedViewModule != null) {
+            return cachedViewModule!!
         }
-        _viewModule = ImageVector.Builder(
+        cachedViewModule = ImageVector.Builder(
             name = "MaterialSymbols.RoundedFilled.ViewModule",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.RoundedFilled.ViewModule: ImageVector
                 )
             }
         }.build()
-        return _viewModule!!
+        return cachedViewModule!!
     }
 
-private var _viewModule: ImageVector? = null
+private var cachedViewModule: ImageVector? = null

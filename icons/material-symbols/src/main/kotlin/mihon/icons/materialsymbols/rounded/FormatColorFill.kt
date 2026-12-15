@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.FormatColorFill: ImageVector
     get() {
-        if (_formatColorFill != null) {
-            return _formatColorFill!!
+        if (cachedFormatColorFill != null) {
+            return cachedFormatColorFill!!
         }
-        _formatColorFill = ImageVector.Builder(
+        cachedFormatColorFill = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.FormatColorFill",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.FormatColorFill: ImageVector
                 )
             }
         }.build()
-        return _formatColorFill!!
+        return cachedFormatColorFill!!
     }
 
-private var _formatColorFill: ImageVector? = null
+private var cachedFormatColorFill: ImageVector? = null

@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.AspectRatio: ImageVector
     get() {
-        if (_aspectRatio != null) {
-            return _aspectRatio!!
+        if (cachedAspectRatio != null) {
+            return cachedAspectRatio!!
         }
-        _aspectRatio = ImageVector.Builder(
+        cachedAspectRatio = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.AspectRatio",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.AspectRatio: ImageVector
                 )
             }
         }.build()
-        return _aspectRatio!!
+        return cachedAspectRatio!!
     }
 
-private var _aspectRatio: ImageVector? = null
+private var cachedAspectRatio: ImageVector? = null

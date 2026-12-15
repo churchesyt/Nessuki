@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.SelectAll: ImageVector
     get() {
-        if (_selectAll != null) {
-            return _selectAll!!
+        if (cachedSelectAll != null) {
+            return cachedSelectAll!!
         }
-        _selectAll = ImageVector.Builder(
+        cachedSelectAll = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.SelectAll",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.SelectAll: ImageVector
                 )
             }
         }.build()
-        return _selectAll!!
+        return cachedSelectAll!!
     }
 
-private var _selectAll: ImageVector? = null
+private var cachedSelectAll: ImageVector? = null

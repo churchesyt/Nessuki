@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.Translate: ImageVector
     get() {
-        if (_translate != null) {
-            return _translate!!
+        if (cachedTranslate != null) {
+            return cachedTranslate!!
         }
-        _translate = ImageVector.Builder(
+        cachedTranslate = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.Translate",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.Translate: ImageVector
                 )
             }
         }.build()
-        return _translate!!
+        return cachedTranslate!!
     }
 
-private var _translate: ImageVector? = null
+private var cachedTranslate: ImageVector? = null

@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.ContentCopy: ImageVector
     get() {
-        if (_contentCopy != null) {
-            return _contentCopy!!
+        if (cachedContentCopy != null) {
+            return cachedContentCopy!!
         }
-        _contentCopy = ImageVector.Builder(
+        cachedContentCopy = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.ContentCopy",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.ContentCopy: ImageVector
                 )
             }
         }.build()
-        return _contentCopy!!
+        return cachedContentCopy!!
     }
 
-private var _contentCopy: ImageVector? = null
+private var cachedContentCopy: ImageVector? = null

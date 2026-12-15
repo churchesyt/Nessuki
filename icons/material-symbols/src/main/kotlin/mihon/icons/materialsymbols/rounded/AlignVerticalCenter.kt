@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.AlignVerticalCenter: ImageVector
     get() {
-        if (_alignVerticalCenter != null) {
-            return _alignVerticalCenter!!
+        if (cachedAlignVerticalCenter != null) {
+            return cachedAlignVerticalCenter!!
         }
-        _alignVerticalCenter = ImageVector.Builder(
+        cachedAlignVerticalCenter = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.AlignVerticalCenter",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.AlignVerticalCenter: ImageVector
                 )
             }
         }.build()
-        return _alignVerticalCenter!!
+        return cachedAlignVerticalCenter!!
     }
 
-private var _alignVerticalCenter: ImageVector? = null
+private var cachedAlignVerticalCenter: ImageVector? = null

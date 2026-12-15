@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.AutoMirroredRounded.ArrowRight: ImageVector
     get() {
-        if (_arrowRight != null) {
-            return _arrowRight!!
+        if (cachedArrowRight != null) {
+            return cachedArrowRight!!
         }
-        _arrowRight = ImageVector.Builder(
+        cachedArrowRight = ImageVector.Builder(
             name = "MaterialSymbols.AutoMirroredRounded.ArrowRight",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -28,7 +28,7 @@ val MaterialSymbols.AutoMirroredRounded.ArrowRight: ImageVector
                 )
             }
         }.build()
-        return _arrowRight!!
+        return cachedArrowRight!!
     }
 
-private var _arrowRight: ImageVector? = null
+private var cachedArrowRight: ImageVector? = null

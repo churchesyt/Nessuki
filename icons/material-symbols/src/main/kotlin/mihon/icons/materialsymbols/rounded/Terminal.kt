@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.Terminal: ImageVector
     get() {
-        if (_terminal != null) {
-            return _terminal!!
+        if (cachedTerminal != null) {
+            return cachedTerminal!!
         }
-        _terminal = ImageVector.Builder(
+        cachedTerminal = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.Terminal",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.Terminal: ImageVector
                 )
             }
         }.build()
-        return _terminal!!
+        return cachedTerminal!!
     }
 
-private var _terminal: ImageVector? = null
+private var cachedTerminal: ImageVector? = null

@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.Gradient: ImageVector
     get() {
-        if (_gradient != null) {
-            return _gradient!!
+        if (cachedGradient != null) {
+            return cachedGradient!!
         }
-        _gradient = ImageVector.Builder(
+        cachedGradient = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.Gradient",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.Gradient: ImageVector
                 )
             }
         }.build()
-        return _gradient!!
+        return cachedGradient!!
     }
 
-private var _gradient: ImageVector? = null
+private var cachedGradient: ImageVector? = null

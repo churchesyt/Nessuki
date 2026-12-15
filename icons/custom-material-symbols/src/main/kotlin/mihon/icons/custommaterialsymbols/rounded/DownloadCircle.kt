@@ -10,10 +10,10 @@ import mihon.icons.custommaterialsymbols.CustomMaterialSymbols
 
 val CustomMaterialSymbols.Rounded.DownloadCircle: ImageVector
     get() {
-        if (_downloadCircle != null) {
-            return _downloadCircle!!
+        if (cachedDownloadCircle != null) {
+            return cachedDownloadCircle!!
         }
-        _downloadCircle = ImageVector.Builder(
+        cachedDownloadCircle = ImageVector.Builder(
             name = "CustomMaterialSymbols.Rounded.DownloadCircle",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val CustomMaterialSymbols.Rounded.DownloadCircle: ImageVector
                 )
             }
         }.build()
-        return _downloadCircle!!
+        return cachedDownloadCircle!!
     }
 
-private var _downloadCircle: ImageVector? = null
+private var cachedDownloadCircle: ImageVector? = null

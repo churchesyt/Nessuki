@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.AutoMirroredRounded.FormatListBulleted: ImageVector
     get() {
-        if (_formatListBulleted != null) {
-            return _formatListBulleted!!
+        if (cachedFormatListBulleted != null) {
+            return cachedFormatListBulleted!!
         }
-        _formatListBulleted = ImageVector.Builder(
+        cachedFormatListBulleted = ImageVector.Builder(
             name = "MaterialSymbols.AutoMirroredRounded.FormatListBulleted",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -28,7 +28,7 @@ val MaterialSymbols.AutoMirroredRounded.FormatListBulleted: ImageVector
                 )
             }
         }.build()
-        return _formatListBulleted!!
+        return cachedFormatListBulleted!!
     }
 
-private var _formatListBulleted: ImageVector? = null
+private var cachedFormatListBulleted: ImageVector? = null

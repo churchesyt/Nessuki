@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.AutoMirroredRounded.Sort: ImageVector
     get() {
-        if (_sort != null) {
-            return _sort!!
+        if (cachedSort != null) {
+            return cachedSort!!
         }
-        _sort = ImageVector.Builder(
+        cachedSort = ImageVector.Builder(
             name = "MaterialSymbols.AutoMirroredRounded.Sort",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -28,7 +28,7 @@ val MaterialSymbols.AutoMirroredRounded.Sort: ImageVector
                 )
             }
         }.build()
-        return _sort!!
+        return cachedSort!!
     }
 
-private var _sort: ImageVector? = null
+private var cachedSort: ImageVector? = null

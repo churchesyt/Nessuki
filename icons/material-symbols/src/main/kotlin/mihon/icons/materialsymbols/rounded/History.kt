@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.History: ImageVector
     get() {
-        if (_history != null) {
-            return _history!!
+        if (cachedHistory != null) {
+            return cachedHistory!!
         }
-        _history = ImageVector.Builder(
+        cachedHistory = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.History",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.History: ImageVector
                 )
             }
         }.build()
-        return _history!!
+        return cachedHistory!!
     }
 
-private var _history: ImageVector? = null
+private var cachedHistory: ImageVector? = null

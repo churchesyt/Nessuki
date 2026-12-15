@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.AutoMirroredRoundedFilled.ViewList: ImageVector
     get() {
-        if (_viewList != null) {
-            return _viewList!!
+        if (cachedViewList != null) {
+            return cachedViewList!!
         }
-        _viewList = ImageVector.Builder(
+        cachedViewList = ImageVector.Builder(
             name = "MaterialSymbols.AutoMirroredRoundedFilled.ViewList",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -28,7 +28,7 @@ val MaterialSymbols.AutoMirroredRoundedFilled.ViewList: ImageVector
                 )
             }
         }.build()
-        return _viewList!!
+        return cachedViewList!!
     }
 
-private var _viewList: ImageVector? = null
+private var cachedViewList: ImageVector? = null

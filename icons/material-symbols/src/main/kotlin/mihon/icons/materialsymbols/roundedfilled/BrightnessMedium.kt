@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.RoundedFilled.BrightnessMedium: ImageVector
     get() {
-        if (_brightnessMedium != null) {
-            return _brightnessMedium!!
+        if (cachedBrightnessMedium != null) {
+            return cachedBrightnessMedium!!
         }
-        _brightnessMedium = ImageVector.Builder(
+        cachedBrightnessMedium = ImageVector.Builder(
             name = "MaterialSymbols.RoundedFilled.BrightnessMedium",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.RoundedFilled.BrightnessMedium: ImageVector
                 )
             }
         }.build()
-        return _brightnessMedium!!
+        return cachedBrightnessMedium!!
     }
 
-private var _brightnessMedium: ImageVector? = null
+private var cachedBrightnessMedium: ImageVector? = null

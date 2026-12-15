@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.RadioButtonUnchecked: ImageVector
     get() {
-        if (_radioButtonUnchecked != null) {
-            return _radioButtonUnchecked!!
+        if (cachedRadioButtonUnchecked != null) {
+            return cachedRadioButtonUnchecked!!
         }
-        _radioButtonUnchecked = ImageVector.Builder(
+        cachedRadioButtonUnchecked = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.RadioButtonUnchecked",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.RadioButtonUnchecked: ImageVector
                 )
             }
         }.build()
-        return _radioButtonUnchecked!!
+        return cachedRadioButtonUnchecked!!
     }
 
-private var _radioButtonUnchecked: ImageVector? = null
+private var cachedRadioButtonUnchecked: ImageVector? = null

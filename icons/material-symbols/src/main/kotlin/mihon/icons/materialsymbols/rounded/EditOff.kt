@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.EditOff: ImageVector
     get() {
-        if (_editOff != null) {
-            return _editOff!!
+        if (cachedEditOff != null) {
+            return cachedEditOff!!
         }
-        _editOff = ImageVector.Builder(
+        cachedEditOff = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.EditOff",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.EditOff: ImageVector
                 )
             }
         }.build()
-        return _editOff!!
+        return cachedEditOff!!
     }
 
-private var _editOff: ImageVector? = null
+private var cachedEditOff: ImageVector? = null

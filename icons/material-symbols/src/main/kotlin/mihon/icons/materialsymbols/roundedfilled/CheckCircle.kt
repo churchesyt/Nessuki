@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.RoundedFilled.CheckCircle: ImageVector
     get() {
-        if (_checkCircle != null) {
-            return _checkCircle!!
+        if (cachedCheckCircle != null) {
+            return cachedCheckCircle!!
         }
-        _checkCircle = ImageVector.Builder(
+        cachedCheckCircle = ImageVector.Builder(
             name = "MaterialSymbols.RoundedFilled.CheckCircle",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.RoundedFilled.CheckCircle: ImageVector
                 )
             }
         }.build()
-        return _checkCircle!!
+        return cachedCheckCircle!!
     }
 
-private var _checkCircle: ImageVector? = null
+private var cachedCheckCircle: ImageVector? = null

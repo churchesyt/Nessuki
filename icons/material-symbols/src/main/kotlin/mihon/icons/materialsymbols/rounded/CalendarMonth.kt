@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.CalendarMonth: ImageVector
     get() {
-        if (_calendarMonth != null) {
-            return _calendarMonth!!
+        if (cachedCalendarMonth != null) {
+            return cachedCalendarMonth!!
         }
-        _calendarMonth = ImageVector.Builder(
+        cachedCalendarMonth = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.CalendarMonth",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.CalendarMonth: ImageVector
                 )
             }
         }.build()
-        return _calendarMonth!!
+        return cachedCalendarMonth!!
     }
 
-private var _calendarMonth: ImageVector? = null
+private var cachedCalendarMonth: ImageVector? = null

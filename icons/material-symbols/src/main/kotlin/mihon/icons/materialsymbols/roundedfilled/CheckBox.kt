@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.RoundedFilled.CheckBox: ImageVector
     get() {
-        if (_checkBox != null) {
-            return _checkBox!!
+        if (cachedCheckBox != null) {
+            return cachedCheckBox!!
         }
-        _checkBox = ImageVector.Builder(
+        cachedCheckBox = ImageVector.Builder(
             name = "MaterialSymbols.RoundedFilled.CheckBox",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.RoundedFilled.CheckBox: ImageVector
                 )
             }
         }.build()
-        return _checkBox!!
+        return cachedCheckBox!!
     }
 
-private var _checkBox: ImageVector? = null
+private var cachedCheckBox: ImageVector? = null

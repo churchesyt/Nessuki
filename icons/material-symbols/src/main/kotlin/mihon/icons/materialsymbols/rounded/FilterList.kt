@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.FilterList: ImageVector
     get() {
-        if (_filterList != null) {
-            return _filterList!!
+        if (cachedFilterList != null) {
+            return cachedFilterList!!
         }
-        _filterList = ImageVector.Builder(
+        cachedFilterList = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.FilterList",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.FilterList: ImageVector
                 )
             }
         }.build()
-        return _filterList!!
+        return cachedFilterList!!
     }
 
-private var _filterList: ImageVector? = null
+private var cachedFilterList: ImageVector? = null

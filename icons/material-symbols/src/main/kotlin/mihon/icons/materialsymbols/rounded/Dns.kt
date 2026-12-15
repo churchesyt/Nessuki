@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.Dns: ImageVector
     get() {
-        if (_dns != null) {
-            return _dns!!
+        if (cachedDns != null) {
+            return cachedDns!!
         }
-        _dns = ImageVector.Builder(
+        cachedDns = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.Dns",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.Dns: ImageVector
                 )
             }
         }.build()
-        return _dns!!
+        return cachedDns!!
     }
 
-private var _dns: ImageVector? = null
+private var cachedDns: ImageVector? = null

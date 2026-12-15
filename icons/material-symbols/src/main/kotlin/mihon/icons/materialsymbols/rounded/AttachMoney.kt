@@ -10,10 +10,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 
 val MaterialSymbols.Rounded.AttachMoney: ImageVector
     get() {
-        if (_attachMoney != null) {
-            return _attachMoney!!
+        if (cachedAttachMoney != null) {
+            return cachedAttachMoney!!
         }
-        _attachMoney = ImageVector.Builder(
+        cachedAttachMoney = ImageVector.Builder(
             name = "MaterialSymbols.Rounded.AttachMoney",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -27,7 +27,7 @@ val MaterialSymbols.Rounded.AttachMoney: ImageVector
                 )
             }
         }.build()
-        return _attachMoney!!
+        return cachedAttachMoney!!
     }
 
-private var _attachMoney: ImageVector? = null
+private var cachedAttachMoney: ImageVector? = null
