@@ -2,15 +2,14 @@
 
 package eu.kanade.tachiyomi.data.download
 
+// ANZ -->
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.os.StatFs
-// ANZ -->
 import animiru.feature.mpvfiles.MpvConfig
-// ANZ <--
 import com.arthenica.ffmpegkit.FFmpegKit
 import com.arthenica.ffmpegkit.Level
 import com.arthenica.ffmpegkit.LogCallback
@@ -19,9 +18,7 @@ import com.arthenica.ffmpegkit.StatisticsCallback
 import com.hippo.unifile.UniFile
 import eu.kanade.tachiyomi.animesource.AnimeSource
 import eu.kanade.tachiyomi.animesource.model.HttpServer
-// ANZ -->
 import eu.kanade.tachiyomi.animesource.model.Track
-// ANZ <--
 import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.animesource.model.VideoType
 import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
@@ -109,6 +106,7 @@ import javax.crypto.spec.IvParameterSpec
 import javax.crypto.spec.SecretKeySpec
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+// ANZ <--
 
 /**
  * Pro-Level Downloader matching 1DM+ Architecture.
@@ -1019,7 +1017,7 @@ class Downloader(
         episodeDirname: String,
         videoFilename: String,
     ) {
-        logcat(LogPriority.WARN) { "Recovery: Cleaning incomplete merge artifacts for ${episodeDirname}" }
+        logcat(LogPriority.WARN) { "Recovery: Cleaning incomplete merge artifacts for $episodeDirname" }
         File(sandboxDir, "$videoFilename.remux.tmp").delete()
         File(sandboxDir, "$videoFilename.ffmpeg.tmp").delete()
         animeDir.findFile(episodeDirname + TMP_DIR_SUFFIX)?.delete()
@@ -1091,6 +1089,7 @@ class Downloader(
     // ANZ <--
 
     // ANZ -->
+
     /**
      * Muxes the subtitle sidecars of [download] into the finished video, so the episode stays a
      * single self-contained file.
@@ -4039,7 +4038,7 @@ class Downloader(
             }
             // ANZ -->
             FFmpegDiagnostics.options(extraStreamArgs).forEach { (key, value) ->
-            // ANZ <--
+                // ANZ <--
                 if (key.isNotBlank()) add(key)
                 if (value.isNotBlank()) add(value)
             }
@@ -4064,7 +4063,7 @@ class Downloader(
             // ANZ -->
             add("0:v:0")
             audioTracks.indices.forEach { index ->
-            // ANZ <--
+                // ANZ <--
                 add("-map")
                 add("${index + 1}:a")
             }
@@ -4084,7 +4083,7 @@ class Downloader(
             add("copy")
             // ANZ -->
             FFmpegDiagnostics.options(extraVideoArgs).forEach { (key, value) ->
-            // ANZ <--
+                // ANZ <--
                 if (key.isNotBlank()) add(key)
                 if (value.isNotBlank()) add(value)
             }
@@ -4414,6 +4413,7 @@ private fun parsePreferredLanguageList(raw: String): List<String> {
 // ANZ <--
 
 private const val MIN_DISK_SPACE = 200L * 1024 * 1024
+
 // ANZ -->
 private const val DIRECT_TRACK_RETRIES = 5
 
@@ -4431,6 +4431,7 @@ private fun ensureCaCertFile(context: Context): String? {
 // ANZ <--
 
 // ANZ -->
+
 /** Result of a subtitle remux: the muxed file, plus the container its name must advertise. */
 private data class RemuxResult(val file: UniFile, val extension: String)
 

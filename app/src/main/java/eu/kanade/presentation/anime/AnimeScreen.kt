@@ -1,5 +1,6 @@
 package eu.kanade.presentation.anime
 
+// ANZ -->
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
@@ -44,14 +45,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-// ANZ -->
 import androidx.compose.material.icons.automirrored.outlined.Comment
-// ANZ <--
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FabPosition
-// ANZ -->
 import androidx.compose.material3.FloatingActionButton
-// ANZ <--
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
@@ -73,9 +70,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-// ANZ -->
 import androidx.compose.ui.draw.clip
-// ANZ <--
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
@@ -123,6 +118,9 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.automirroredrounded.ArrowForward
+import mihon.icons.materialsymbols.roundedfilled.PlayArrow
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.domain.anime.model.Anime
 import tachiyomi.domain.anime.model.SeasonDisplayMode
@@ -130,9 +128,7 @@ import tachiyomi.domain.anime.model.asAnimeCover
 import tachiyomi.domain.episode.model.Episode
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.i18n.MR
-// ANZ -->
 import tachiyomi.i18n.ank.AMR
-// ANZ <--
 import tachiyomi.presentation.core.components.ListGroupHeader
 import tachiyomi.presentation.core.components.SkeletonAnimeCard
 import tachiyomi.presentation.core.components.TwoPanelBox
@@ -151,9 +147,7 @@ import uy.kohesive.injekt.injectLazy
 import java.time.Instant
 import kotlin.math.roundToInt
 import tachiyomi.presentation.core.util.collectAsState as collectAsStatePref
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.automirroredrounded.ArrowForward
-import mihon.icons.materialsymbols.roundedfilled.PlayArrow
+// ANZ <--
 
 @Composable
 fun AnimeScreen(

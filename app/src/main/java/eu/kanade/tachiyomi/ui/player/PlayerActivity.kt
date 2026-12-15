@@ -235,6 +235,7 @@ class PlayerActivity : BaseActivity() {
     private var pipReceiver: BroadcastReceiver? = null
 
     // ANZ -->
+
     /**
      * True from the moment PiP is entered until the activity is resumed again.
      *
@@ -279,6 +280,7 @@ class PlayerActivity : BaseActivity() {
         }
 
         // ANK -->
+
         /** Upper bound on how long player startup blocks on a pending mpv config copy. */
         private const val MPV_COPY_AWAIT_TIMEOUT_MS = 5_000L
         // ANK <--
@@ -1471,6 +1473,7 @@ class PlayerActivity : BaseActivity() {
     }
 
     // ANK -->
+
     /**
      * Issues a `loadfile` for [url], appending the per-file options that have to apply no matter
      * which branch started the load. Keeping this in one place is what stops the torrent path from

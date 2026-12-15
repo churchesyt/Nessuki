@@ -1,6 +1,7 @@
 // Season Grouping Logic Refinement
 package eu.kanade.tachiyomi.ui.anime
 
+// ANZ -->
 import android.content.Context
 import android.content.Intent
 import android.provider.DocumentsContract
@@ -36,11 +37,9 @@ import eu.kanade.tachiyomi.animesource.model.AnimeFilterList
 import eu.kanade.tachiyomi.animesource.model.FetchType
 import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.data.cache.CoverCache
-import eu.kanade.tachiyomi.data.download.DownloadCache
-// ANZ -->
 import eu.kanade.tachiyomi.data.comments.CommentsSessionController
 import eu.kanade.tachiyomi.data.comments.model.CommentEpisodeOption
-// ANZ <--
+import eu.kanade.tachiyomi.data.download.DownloadCache
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.data.download.parseEpisodeNumberFromDir
@@ -149,6 +148,7 @@ import uy.kohesive.injekt.api.get
 import java.time.Instant
 import java.util.Calendar
 import kotlin.math.floor
+// ANZ <--
 
 class AnimeScreenModel(
     private val context: Context,
@@ -1665,7 +1665,8 @@ class AnimeScreenModel(
             // ANZ -->
             is EpisodeDownloadAction.CheckEmptyFolder,
             EpisodeDownloadAction.DeleteEmptyFolder,
-            EpisodeDownloadAction.CreateFolder -> {
+            EpisodeDownloadAction.CreateFolder,
+            -> {
                 val anime = successState?.anime ?: return
                 val episode = items.singleOrNull()?.episode ?: return
                 screenModelScope.launch {

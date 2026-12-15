@@ -22,29 +22,16 @@
 
 package eu.kanade.tachiyomi.ui.player
 
+import android.app.Application
+import android.graphics.Bitmap
+import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.os.SystemClock
 import android.util.LruCache
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import android.graphics.Bitmap
-import eu.kanade.domain.anime.interactor.effectiveIntroLength
-import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
-import eu.kanade.tachiyomi.animesource.model.HttpServer
-import eu.kanade.tachiyomi.animesource.model.ThumbnailInfo
-import eu.kanade.tachiyomi.animesource.model.TileInfo
-import eu.kanade.tachiyomi.data.filler.AnimeFillerListFetcher
-import eu.kanade.tachiyomi.ui.player.utils.DefaultStreamPreferenceStore
-import eu.kanade.tachiyomi.ui.player.utils.DefaultStreamSelector
-import eu.kanade.tachiyomi.util.episode.EpisodeSeasonUtils
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.stateIn
-
-
-import android.app.Application
-import android.net.Uri
+import androidx.core.net.toUri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
@@ -52,24 +39,28 @@ import animiru.feature.mpvfiles.MpvConfig.Companion.MPV_DIR
 import com.yubyf.truetypeparser.TTFFile
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.domain.anime.interactor.SetAnimeViewerFlags
+import eu.kanade.domain.anime.interactor.effectiveIntroLength
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.domain.episode.model.toDbEpisode
 import eu.kanade.domain.sync.SyncPreferences
 import eu.kanade.domain.track.interactor.TrackEpisode
 import eu.kanade.domain.track.service.TrackPreferences
 import eu.kanade.domain.ui.UiPreferences
-import androidx.core.net.toUri
 import eu.kanade.tachiyomi.animesource.AnimeSource
-import eu.kanade.tachiyomi.torrentServer.TorrentServerUtils
 import eu.kanade.tachiyomi.animesource.model.ChapterType
 import eu.kanade.tachiyomi.animesource.model.Hoster
+import eu.kanade.tachiyomi.animesource.model.HttpServer
 import eu.kanade.tachiyomi.animesource.model.SerializableHoster.Companion.toHosterList
+import eu.kanade.tachiyomi.animesource.model.ThumbnailInfo
+import eu.kanade.tachiyomi.animesource.model.TileInfo
 import eu.kanade.tachiyomi.animesource.model.TimeStamp
 import eu.kanade.tachiyomi.animesource.model.Video
+import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
 import eu.kanade.tachiyomi.data.database.models.Episode
 import eu.kanade.tachiyomi.data.database.models.toDomainEpisode
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.download.model.Download
+import eu.kanade.tachiyomi.data.filler.AnimeFillerListFetcher
 import eu.kanade.tachiyomi.data.saver.Image
 import eu.kanade.tachiyomi.data.saver.ImageSaver
 import eu.kanade.tachiyomi.data.saver.Location
@@ -78,6 +69,7 @@ import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.data.track.anilist.Anilist
 import eu.kanade.tachiyomi.data.track.myanimelist.MyAnimeList
 import eu.kanade.tachiyomi.source.online.HttpSource
+import eu.kanade.tachiyomi.torrentServer.TorrentServerUtils
 import eu.kanade.tachiyomi.ui.player.controls.components.IndexedSegment
 import eu.kanade.tachiyomi.ui.player.controls.components.sheets.HosterState
 import eu.kanade.tachiyomi.ui.player.controls.components.sheets.getChangedAt
@@ -94,8 +86,12 @@ import eu.kanade.tachiyomi.ui.player.settings.SubtitlePreferences
 import eu.kanade.tachiyomi.ui.player.utils.AniSkipApi
 import eu.kanade.tachiyomi.ui.player.utils.ChapterUtils
 import eu.kanade.tachiyomi.ui.player.utils.ChapterUtils.Companion.getStringRes
+import eu.kanade.tachiyomi.ui.player.utils.DefaultStreamPreferenceStore
+import eu.kanade.tachiyomi.ui.player.utils.DefaultStreamSelector
 import eu.kanade.tachiyomi.ui.reader.SaveImageNotifier
 import eu.kanade.tachiyomi.util.editCover
+import eu.kanade.tachiyomi.util.episode.EpisodeSeasonUtils
+import eu.kanade.tachiyomi.util.episode.filterDownloadedEpisodes
 import eu.kanade.tachiyomi.util.lang.byteSize
 import eu.kanade.tachiyomi.util.lang.takeBytes
 import eu.kanade.tachiyomi.util.storage.DiskUtil
@@ -115,6 +111,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
@@ -126,6 +123,7 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -140,6 +138,7 @@ import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.anime.interactor.GetAnime
 import tachiyomi.domain.anime.interactor.GetCustomAnimeInfo
 import tachiyomi.domain.anime.model.Anime
+import tachiyomi.domain.anime.model.isLocal
 import tachiyomi.domain.category.interactor.GetCategories
 import tachiyomi.domain.custombuttons.interactor.GetCustomButtons
 import tachiyomi.domain.custombuttons.model.CustomButton
@@ -156,9 +155,6 @@ import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.domain.storage.service.StorageManager
 import tachiyomi.domain.track.interactor.GetTracks
 import tachiyomi.i18n.MR
-
-import eu.kanade.tachiyomi.util.episode.filterDownloadedEpisodes
-import tachiyomi.domain.anime.model.isLocal
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import java.io.File
@@ -271,6 +267,7 @@ class PlayerViewModel @JvmOverloads constructor(
 
     // ANZ -->
     val isLoading = MutableStateFlow(false)
+
     // ANZ <--
     val hasLoadedTracks = MutableStateFlow(false)
     val hasLoadedSubs = MutableStateFlow(false)
@@ -283,8 +280,10 @@ class PlayerViewModel @JvmOverloads constructor(
     val externalAudioTracks = _externalAudioTracks.asStateFlow()
 
     val isCasting = MutableStateFlow(false)
+
     // ANZ -->
     private var hasTriggeredWatching = false
+
     // ANZ <--
     // ANK -->
     private var castPos: Int = 0
@@ -322,11 +321,13 @@ class PlayerViewModel @JvmOverloads constructor(
     val paused: kotlinx.coroutines.flow.StateFlow<Boolean?> = mpv.propFlow<Boolean>("pause")
     val pos: kotlinx.coroutines.flow.StateFlow<Int?> = mpv.propFlow<Int>("time-pos")
     val duration: kotlinx.coroutines.flow.StateFlow<Int?> = mpv.propFlow<Int>("duration")
+
     // ANZ -->
     val demuxerCacheTime: kotlinx.coroutines.flow.StateFlow<Float?> = mpv.propFlow<Float>("demuxer-cache-time")
     // ANZ <--
 
     val currentVolume = MutableStateFlow(audioManager.getVolume())
+
     // ANZ -->
     val isPaused: Boolean get() = paused.value ?: false
 
@@ -339,10 +340,10 @@ class PlayerViewModel @JvmOverloads constructor(
     }.stateIn(viewModelScope, SharingStarted.Eagerly, -1)
 
     // ANZ -->
-    private val _manualDecoder = MutableStateFlow<Decoder?>(null)
+    private val manualDecoderOverride = MutableStateFlow<Decoder?>(null)
     val currentDecoder = combine(
         mpv.propFlow<String>("hwdec-current"),
-        _manualDecoder,
+        manualDecoderOverride,
     ) { hwdecCurrent, manual ->
         manual ?: when (hwdecCurrent) {
             "mediacodec" -> Decoder.HWPlus
@@ -364,17 +365,20 @@ class PlayerViewModel @JvmOverloads constructor(
         SharingStarted.Eagerly,
         if (decoderPreferences.tryHWDecoding().get()) Decoder.HWPlus else Decoder.SW,
     )
+
     // ANZ <--
     val currentMPVVolume = MutableStateFlow(100)
     val isSeekingUI = MutableStateFlow(false)
     val seekPosition = MutableStateFlow(0f)
     val isLongPressing = MutableStateFlow(false)
+
     // ANZ -->
     val playbackSpeed: kotlinx.coroutines.flow.StateFlow<Float?> = mpv.propFlow<Float>("speed")
     private val isMpvClosed = AtomicBoolean(false)
     private val mpvLifecycleLock = Any()
     private val speedChannel = Channel<Float>(Channel.CONFLATED)
     private var isHighSpeedMode = playerPreferences.playerSpeed().get() > HIGH_SPEED_THRESHOLD
+
     // ANZ <--
     val readAhead = MutableStateFlow(0f)
     val videoZoom = MutableStateFlow(0f)
@@ -393,7 +397,7 @@ class PlayerViewModel @JvmOverloads constructor(
         .map { (it?.toObject<List<ChapterNode>>(json) ?: persistentListOf()).map { it.toSegment() }.toImmutableList() }
         // ANZ -->
         .flowOn(Dispatchers.Default)
-        // ANZ <--
+    // ANZ <--
 
     val currentChapter = chapters.combine(mpv.propFlow<Int>("chapter")) { list, idx ->
         idx?.let { list.getOrNull(it) }
@@ -401,14 +405,17 @@ class PlayerViewModel @JvmOverloads constructor(
 
     val pausedForCache: kotlinx.coroutines.flow.StateFlow<Boolean?> = mpv.propFlow<Boolean>("paused-for-cache")
     val coreIdle: kotlinx.coroutines.flow.StateFlow<Boolean?> = mpv.propFlow<Boolean>("core-idle")
+
     // ANZ -->
     val seeking: kotlinx.coroutines.flow.StateFlow<Boolean?> = mpv.propFlow<Boolean>("seeking")
+
     // ANZ <--
     val isLoadingTracks = MutableStateFlow(false)
 
     private val _thumbnailImage = MutableStateFlow<ImageBitmap?>(null)
     val thumbnailImage = _thumbnailImage.asStateFlow()
     private val thumbnailInfo = MutableStateFlow<ThumbnailInfo?>(null)
+
     // ANZ -->
     private val thumbnailTileCache = LruCache<Int, Bitmap>(MAX_CACHED_THUMBNAIL_TILES)
     private var thumbnailFetchJob: Job? = null
@@ -419,6 +426,7 @@ class PlayerViewModel @JvmOverloads constructor(
     private var fillerEpisodes: Set<Float> = emptySet()
     val relativeTime: Boolean = uiPreferences.relativeTime().get()
     val dateFormat: java.time.format.DateTimeFormatter = UiPreferences.dateFormat(uiPreferences.dateFormat().get())
+
     // ANZ: normalize mpv volume-max (100 + cap) to boost cap amount
     private val volumeBoostCap by mpv.propFlow<Int>("volume-max")
         .map { (it?.minus(100))?.coerceAtLeast(0) }
@@ -436,7 +444,7 @@ class PlayerViewModel @JvmOverloads constructor(
         }
         // ANZ -->
         .flowOn(Dispatchers.Default)
-        // ANZ <--
+    // ANZ <--
 
     val audioTracks = mpv.propFlow<MPVNode>("track-list")
         .map { node ->
@@ -449,7 +457,7 @@ class PlayerViewModel @JvmOverloads constructor(
         }
         // ANZ -->
         .flowOn(Dispatchers.Default)
-        // ANZ <--
+    // ANZ <--
 
     private val _skipIntroText = MutableStateFlow<String?>(null)
     val skipIntroText = _skipIntroText.asStateFlow()
@@ -520,7 +528,6 @@ class PlayerViewModel @JvmOverloads constructor(
             .onEach { onAudioTrackSelectChange() }
             .launchIn(viewModelScope)
         // ANZ <--
-
 
         mpv.propFlow<MPVNode>("track-list")
             .filterNotNull()
@@ -691,7 +698,7 @@ class PlayerViewModel @JvmOverloads constructor(
 
     fun clearTracks() {
         // ANZ -->
-        _manualDecoder.update { null }
+        manualDecoderOverride.update { null }
         // ANZ <--
         hasLoadedTracks.update { _ -> false }
         // ANK -->
@@ -702,6 +709,7 @@ class PlayerViewModel @JvmOverloads constructor(
     }
 
     // ANK -->
+
     /**
      * `hasLoadedSubs`/`hasLoadedAudio` only ever move false -> true, so they have to be cleared
      * whenever a new file starts loading. Otherwise the next file inherits the previous one's
@@ -1308,8 +1316,8 @@ class PlayerViewModel @JvmOverloads constructor(
         playerPreferences.autoplayEnabled().set(value)
     }
 
-    @Suppress("DEPRECATION")
     // ANZ -->
+    @Suppress("DEPRECATION")
     fun changeVideoAspect(aspect: VideoAspect, showUpdate: Boolean = true) {
         viewModelScope.launch {
             eventChannel.send(Event.ChangeVideoAspect(aspect, showUpdate))
@@ -1318,6 +1326,7 @@ class PlayerViewModel @JvmOverloads constructor(
     // ANZ <--
 
     // ANZ -->
+
     /**
      * Applies an aspect ratio preset.
      *
@@ -1833,6 +1842,7 @@ class PlayerViewModel @JvmOverloads constructor(
     ) : Exception(message)
 
     // ANZ -->
+
     /**
      * Loads an anime with the user's edit overlay attached.
      *
@@ -1970,7 +1980,7 @@ class PlayerViewModel @JvmOverloads constructor(
     // ANZ -->
     private suspend fun initEpisodeList(anime: Anime): List<Episode> {
         val episodes = getEpisodesByAnimeId.await(anime.id)
-    // ANZ <--
+        // ANZ <--
 
         return episodes
             .sortedWith(getEpisodeSort(anime, sortDescending = false))
@@ -1991,6 +2001,7 @@ class PlayerViewModel @JvmOverloads constructor(
     }
 
     // ANK -->
+
     /**
      * Set when a video selection had to be postponed because every ready candidate was
      * exhausted while some hosters were still resolving. The selection is retried as
@@ -3052,6 +3063,7 @@ class PlayerViewModel @JvmOverloads constructor(
     }
 
     // KMK -->
+
     /**
      * Deletes duplicate chapters when `removeAfterReadSlots` = "Last read chapter" (0).
      *
@@ -3456,16 +3468,20 @@ class PlayerViewModel @JvmOverloads constructor(
         data class SetVideo(val video: Video?) : Event()
         data class SetStatusBar(val show: Boolean) : Event()
         data class SetBrightness(val brightness: Float) : Event()
+
         // ANZ -->
         data class ChangeVideoAspect(val aspect: VideoAspect, val showUpdate: Boolean = true) : Event()
+
         // ANZ <--
         data object CycleRotations : Event()
         data object ToggleKeyboard : Event()
         data class SetKeyboard(val show: Boolean) : Event()
+
         // ANK -->
         data class SetVideoLoadError(val error: Throwable) : Event()
         // ANK <--
     }
+
     // ANZ -->
     fun setDefaultStreamSelector(hosterIndex: Int, videoIndex: Int) {
         val hoster = _hosterState.value.getOrNull(hosterIndex)
@@ -3477,7 +3493,7 @@ class PlayerViewModel @JvmOverloads constructor(
         val newComposite = DefaultStreamSelector.updateCompositeSelector(
             currentComposite,
             hoster.name,
-            DefaultStreamSelector.selectorFor(video, hoster.name)
+            DefaultStreamSelector.selectorFor(video, hoster.name),
         )
         DefaultStreamPreferenceStore(playerPreferences).setSelector(
             animeId = currentAnime.value?.id,
@@ -3491,13 +3507,13 @@ class PlayerViewModel @JvmOverloads constructor(
 
     // ANZ -->
     fun updateDecoder(decoder: Decoder) {
-        _manualDecoder.update { decoder }
+        manualDecoderOverride.update { decoder }
         mpv.setPropertyString("hwdec", decoder.value)
     }
 
     fun getDecoder() {
         val active = mpv.getPropertyString("hwdec-current") ?: "no"
-        _manualDecoder.update { getDecoderFromValue(active) }
+        manualDecoderOverride.update { getDecoderFromValue(active) }
     }
     // ANZ <--
 
@@ -3563,6 +3579,7 @@ class PlayerViewModel @JvmOverloads constructor(
     }
 
     // ANZ -->
+
     /**
      * Re-applies the aspect ratio the user last chose for this session/anime.
      *
@@ -3708,7 +3725,6 @@ class PlayerViewModel @JvmOverloads constructor(
         }
     }
     // ANZ <--
-
 }
 
 // ANZ -->

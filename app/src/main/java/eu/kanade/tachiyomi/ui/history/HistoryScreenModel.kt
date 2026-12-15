@@ -1,9 +1,11 @@
 package eu.kanade.tachiyomi.ui.history
 
+// ANZ -->
 import androidx.compose.runtime.Immutable
 import cafe.adriel.voyager.core.model.StateScreenModel
 import cafe.adriel.voyager.core.model.screenModelScope
 import eu.kanade.core.util.insertSeparators
+import eu.kanade.domain.anime.interactor.UpdateAnime
 import eu.kanade.presentation.history.HistoryUiModel
 import eu.kanade.tachiyomi.util.lang.toLocalDate
 import kotlinx.coroutines.Dispatchers
@@ -14,42 +16,30 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
-// ANZ -->
 import kotlinx.coroutines.flow.combine
-// ANZ <--
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
-// ANZ -->
 import kotlinx.coroutines.flow.launchIn
-// ANZ <--
 import kotlinx.coroutines.flow.map
-// ANZ -->
 import kotlinx.coroutines.flow.onEach
-// ANZ <--
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import logcat.LogPriority
-// ANZ -->
 import tachiyomi.core.common.preference.TriState
-// ANZ <--
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.core.common.util.system.logcat
-// ANZ -->
-import eu.kanade.domain.anime.interactor.UpdateAnime
 import tachiyomi.domain.episode.interactor.GetEpisodesByAnimeId
-// ANZ <--
 import tachiyomi.domain.episode.model.Episode
 import tachiyomi.domain.history.interactor.GetHistory
 import tachiyomi.domain.history.interactor.GetNextEpisodes
 import tachiyomi.domain.history.interactor.RemoveHistory
 import tachiyomi.domain.history.model.HistoryWithRelations
-// ANZ -->
 import tachiyomi.domain.history.service.HistoryPreferences
-// ANZ <--
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
+// ANZ <--
 
 class HistoryScreenModel(
     private val getHistory: GetHistory = Injekt.get(),
@@ -242,6 +232,7 @@ class HistoryScreenModel(
     sealed interface Dialog {
         data object DeleteAll : Dialog
         data class Delete(val history: HistoryWithRelations) : Dialog
+
         // ANZ -->
         data object FilterSheet : Dialog
         // ANZ <--

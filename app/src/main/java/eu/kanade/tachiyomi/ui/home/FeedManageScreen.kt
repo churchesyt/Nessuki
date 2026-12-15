@@ -8,7 +8,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
@@ -35,6 +37,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import cafe.adriel.voyager.core.model.rememberScreenModel
@@ -44,8 +48,19 @@ import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.RadioMenuItem
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.animesource.AnimeCatalogueSource
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.launch
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.Add
+import mihon.icons.materialsymbols.rounded.ContentCopy
+import mihon.icons.materialsymbols.rounded.Delete
+import mihon.icons.materialsymbols.rounded.DragHandle
+import mihon.icons.materialsymbols.rounded.Edit
+import mihon.icons.materialsymbols.rounded.Folder
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyListState
 import tachiyomi.domain.source.model.FeedSavedSearch
+import tachiyomi.domain.source.model.FeedSavedSearchUpdate
 import tachiyomi.domain.source.model.SavedSearch
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.sy.SYMR
@@ -54,21 +69,6 @@ import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.screens.LoadingScreen
-
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
-import kotlinx.collections.immutable.toImmutableList
-import sh.calvin.reorderable.*
-import tachiyomi.domain.source.model.FeedSavedSearchUpdate
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Add
-import mihon.icons.materialsymbols.rounded.ContentCopy
-import mihon.icons.materialsymbols.rounded.Delete
-import mihon.icons.materialsymbols.rounded.DragHandle
-import mihon.icons.materialsymbols.rounded.Edit
-import mihon.icons.materialsymbols.rounded.Folder
 
 class FeedManageScreen : Screen() {
 
@@ -126,7 +126,7 @@ class FeedManageScreen : Screen() {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(paddingValues)
+                    .padding(paddingValues),
             ) {
                 if (state.categories.size > 1) {
                     ScrollableTabRow(
@@ -189,7 +189,7 @@ class FeedManageScreen : Screen() {
                                                 Icon(
                                                     imageVector = MaterialSymbols.Rounded.DragHandle,
                                                     contentDescription = null,
-                                                    modifier = Modifier.draggableHandle()
+                                                    modifier = Modifier.draggableHandle(),
                                                 )
                                             },
                                             modifier = Modifier.animateItem(),
@@ -225,7 +225,7 @@ class FeedManageScreen : Screen() {
                             screenModel.createCategory(name)
                             showAddCategoryDialog = false
                         },
-                        enabled = name.isNotBlank()
+                        enabled = name.isNotBlank(),
                     ) {
                         Text(text = stringResource(MR.strings.action_add))
                     }
@@ -234,7 +234,7 @@ class FeedManageScreen : Screen() {
                     TextButton(onClick = { showAddCategoryDialog = false }) {
                         Text(text = stringResource(MR.strings.action_cancel))
                     }
-                }
+                },
             )
         }
 
@@ -261,7 +261,7 @@ class FeedManageScreen : Screen() {
                             screenModel.renameCategory(categoryId, name)
                             showRenameCategoryDialog = null
                         },
-                        enabled = name.isNotBlank()
+                        enabled = name.isNotBlank(),
                     ) {
                         Text(text = stringResource(MR.strings.action_ok))
                     }
@@ -270,7 +270,7 @@ class FeedManageScreen : Screen() {
                     TextButton(onClick = { showRenameCategoryDialog = null }) {
                         Text(text = stringResource(MR.strings.action_cancel))
                     }
-                }
+                },
             )
         }
 
@@ -308,7 +308,7 @@ class FeedManageScreen : Screen() {
                 text = {
                     LazyColumn {
                         itemsIndexed(state.categories, key = { _, category -> category.id }) { _, category ->
-                             ListItem(
+                            ListItem(
                                 headlineContent = { Text(category.name) },
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -317,7 +317,7 @@ class FeedManageScreen : Screen() {
                                             screenModel.updateFeedCategory(feed, category.id)
                                         }
                                         moveFeedItem = null
-                                    }
+                                    },
                             )
                         }
                     }
@@ -326,7 +326,7 @@ class FeedManageScreen : Screen() {
                     TextButton(onClick = { moveFeedItem = null }) {
                         Text(text = stringResource(MR.strings.action_cancel))
                     }
-                }
+                },
             )
         }
 
@@ -387,7 +387,7 @@ class FeedManageScreen : Screen() {
                                 modifier = Modifier.clickable {
                                     editFeedItem = null
                                     moveFeedItem = feedItem
-                                }
+                                },
                             )
                             HorizontalDivider()
 

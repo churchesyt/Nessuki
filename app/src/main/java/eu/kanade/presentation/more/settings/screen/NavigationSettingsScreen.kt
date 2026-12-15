@@ -49,10 +49,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
-import sh.calvin.reorderable.*
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.domain.ui.UiPreferences
-import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.domain.ui.model.NavBehavior
 import eu.kanade.domain.ui.model.NavConfig
 import eu.kanade.domain.ui.model.NavConfigSerializer
@@ -62,6 +60,7 @@ import eu.kanade.domain.ui.model.NavLabelVisibility
 import eu.kanade.domain.ui.model.NavPresets
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
+import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.presentation.more.settings.widget.ListPreferenceWidget
 import eu.kanade.presentation.more.settings.widget.PreferenceGroupHeader
 import eu.kanade.presentation.more.settings.widget.SwitchPreferenceWidget
@@ -72,19 +71,22 @@ import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableMap
-import tachiyomi.i18n.MR
-import tachiyomi.presentation.core.components.material.Scaffold
-import tachiyomi.presentation.core.components.material.padding
-import tachiyomi.presentation.core.i18n.stringResource
-import tachiyomi.presentation.core.util.plus
-import tachiyomi.presentation.core.util.collectAsState as collectAsStatePref
-import uy.kohesive.injekt.Injekt
-import uy.kohesive.injekt.api.get
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.DragHandle
 import mihon.icons.materialsymbols.rounded.RestartAlt
 import mihon.icons.materialsymbols.roundedfilled.Visibility
 import mihon.icons.materialsymbols.roundedfilled.VisibilityOff
+import sh.calvin.reorderable.ReorderableCollectionItemScope
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyListState
+import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.components.material.Scaffold
+import tachiyomi.presentation.core.components.material.padding
+import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.plus
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.get
+import tachiyomi.presentation.core.util.collectAsState as collectAsStatePref
 
 class NavigationSettingsScreen(
     private val initialLayoutData: String? = null,
@@ -223,7 +225,7 @@ class NavigationSettingsScreen(
                             value = importInput,
                             onValueChange = { importInput = it },
                             placeholder = { Text("v1|library,updates...") },
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth(),
                         )
                         val preview = NavConfigSerializer.deserialize(importInput)
                         if (preview != null) {
@@ -245,7 +247,7 @@ class NavigationSettingsScreen(
                                 context.toast("Layout applied successfully")
                             }
                         },
-                        enabled = NavConfigSerializer.deserialize(importInput) != null
+                        enabled = NavConfigSerializer.deserialize(importInput) != null,
                     ) {
                         Text("Apply")
                     }
@@ -254,7 +256,7 @@ class NavigationSettingsScreen(
                     TextButton(onClick = { showImportDialog = false }) {
                         Text(stringResource(MR.strings.action_cancel))
                     }
-                }
+                },
             )
         }
 
@@ -270,18 +272,19 @@ class NavigationSettingsScreen(
                                     title = "Browse Gallery",
                                     icon = Icons.Outlined.Dashboard,
                                     onClick = { navigator.push(NavigationGalleryScreen()) },
-                                ),                                AppBar.OverflowAction(
+                                ),
+                                AppBar.OverflowAction(
                                     title = "Copy Layout String",
                                     onClick = {
                                         val config = NavConfig(
                                             visibleTabs = bottomNavTabs.toImmutableList(),
                                             hiddenTabs = bottomNavHiddenTabs.toImmutableList(),
-                                            behaviorMap = behaviorMap
+                                            behaviorMap = behaviorMap,
                                         )
                                         val serialized = NavConfigSerializer.serialize(config)
                                         context.copyToClipboard("AniZen Layout", serialized)
                                         context.toast("Layout string copied to clipboard")
-                                    }
+                                    },
                                 ),
                                 AppBar.OverflowAction(
                                     title = "Default Preset",
@@ -306,7 +309,7 @@ class NavigationSettingsScreen(
                                 ),
                                 AppBar.OverflowAction(
                                     title = "Import Layout String",
-                                    onClick = { showImportDialog = true }
+                                    onClick = { showImportDialog = true },
                                 ),
                                 AppBar.Action(
                                     title = stringResource(MR.strings.pref_bottom_nav_reset_layout),
@@ -387,7 +390,7 @@ class NavigationSettingsScreen(
                         subtitle = "Disable hiding the navigation bar when scrolling down",
                         checked = !hideOnScroll,
                         onCheckedChanged = { uiPreferences.hideBottomBarOnScroll().set(!it) },
-                        icon = null
+                        icon = null,
                     )
                     val hideTabsCompletely by uiPreferences.hideTabsCompletely().collectAsStatePref()
                     SwitchPreferenceWidget(
@@ -395,7 +398,7 @@ class NavigationSettingsScreen(
                         subtitle = "When enabled, tabs dragged to 'Hidden Tabs' will completely disappear from the app instead of moving into the More menu.",
                         checked = hideTabsCompletely,
                         onCheckedChanged = { uiPreferences.hideTabsCompletely().set(it) },
-                        icon = null
+                        icon = null,
                     )
                 }
 
@@ -408,7 +411,7 @@ class NavigationSettingsScreen(
                         subtitle = stringResource(MR.strings.pref_show_feed_in_browse_summary),
                         checked = showFeedInBrowse,
                         onCheckedChanged = { uiPreferences.showFeedInBrowse().set(it) },
-                        icon = null
+                        icon = null,
                     )
                 }
 
@@ -421,7 +424,7 @@ class NavigationSettingsScreen(
                         subtitle = "Allow the app to suggest layout changes based on context.",
                         checked = adaptiveNavEnabled,
                         onCheckedChanged = { uiPreferences.adaptiveNavEnabled().set(it) },
-                        icon = null
+                        icon = null,
                     )
                     if (adaptiveNavEnabled) {
                         val connectivityRule by uiPreferences.adaptiveConnectivityRule().collectAsStatePref()
@@ -430,7 +433,7 @@ class NavigationSettingsScreen(
                             subtitle = "Suggest offline layouts when internet connection is lost.",
                             checked = connectivityRule,
                             onCheckedChanged = { uiPreferences.adaptiveConnectivityRule().set(it) },
-                            icon = null
+                            icon = null,
                         )
                         val timeRule by uiPreferences.adaptiveTimeRule().collectAsStatePref()
                         SwitchPreferenceWidget(
@@ -438,7 +441,7 @@ class NavigationSettingsScreen(
                             subtitle = "Simplify navigation during late hours.",
                             checked = timeRule,
                             onCheckedChanged = { uiPreferences.adaptiveTimeRule().set(it) },
-                            icon = null
+                            icon = null,
                         )
                         if (timeRule) {
                             val formatHour = { h: Int ->
@@ -458,7 +461,7 @@ class NavigationSettingsScreen(
                                 subtitle = formatHour(startHour),
                                 icon = null,
                                 entries = hoursMap,
-                                onValueChange = { uiPreferences.adaptiveTimeRuleStart().set(it) }
+                                onValueChange = { uiPreferences.adaptiveTimeRuleStart().set(it) },
                             )
                             val endHour by uiPreferences.adaptiveTimeRuleEnd().collectAsStatePref()
                             ListPreferenceWidget(
@@ -467,7 +470,7 @@ class NavigationSettingsScreen(
                                 subtitle = formatHour(endHour),
                                 icon = null,
                                 entries = hoursMap,
-                                onValueChange = { uiPreferences.adaptiveTimeRuleEnd().set(it) }
+                                onValueChange = { uiPreferences.adaptiveTimeRuleEnd().set(it) },
                             )
                         }
                     }
@@ -480,14 +483,14 @@ class NavigationSettingsScreen(
                         Text(
                             text = "No visible tabs",
                             modifier = Modifier.padding(16.dp),
-                            style = MaterialTheme.typography.bodyMedium
+                            style = MaterialTheme.typography.bodyMedium,
                         )
                     }
                 }
 
                 items(
                     items = visibleItems,
-                    key = { i -> "visible-${i.id}" }
+                    key = { i -> "visible-${i.id}" },
                 ) { item ->
                     val isRequired = NavConfigValidator.REQUIRED_TABS.contains(item.id)
                     val index = visibleItems.indexOf(item)
@@ -516,7 +519,7 @@ class NavigationSettingsScreen(
                                     uiPreferences.updateNavConfig(NavConfig(visibleTabs = newList.map { n -> n.id }.toImmutableList(), hiddenTabs = bottomNavHiddenTabs.toImmutableList(), behaviorMap = behaviorMap))
                                 },
                                 toggleEnabled = !isRequired,
-                                reorderableScope = this
+                                reorderableScope = this,
                             )
                         }
                     }
@@ -529,14 +532,14 @@ class NavigationSettingsScreen(
                         Text(
                             text = "No hidden tabs",
                             modifier = Modifier.padding(16.dp),
-                            style = MaterialTheme.typography.bodyMedium
+                            style = MaterialTheme.typography.bodyMedium,
                         )
                     }
                 }
 
                 items(
                     items = hiddenItems,
-                    key = { i -> "hidden-${i.id}" }
+                    key = { i -> "hidden-${i.id}" },
                 ) { item ->
                     NavigationSettingsItem(
                         item = item,
@@ -546,7 +549,7 @@ class NavigationSettingsScreen(
                         canMoveUp = false,
                         canMoveDown = false,
                         onMoveUp = {},
-                        onMoveDown = {}
+                        onMoveDown = {},
                     )
                 }
             }
@@ -584,7 +587,7 @@ class NavigationSettingsScreen(
                         imageVector = item.iconVector!!,
                         contentDescription = null,
                         modifier = Modifier.padding(start = 8.dp),
-                        tint = MaterialTheme.colorScheme.primary
+                        tint = MaterialTheme.colorScheme.primary,
                     )
                 } else {
                     val iconPainter = rememberTabIcon(item)
@@ -592,7 +595,7 @@ class NavigationSettingsScreen(
                         painter = iconPainter,
                         contentDescription = null,
                         modifier = Modifier.padding(start = 8.dp),
-                        tint = MaterialTheme.colorScheme.primary
+                        tint = MaterialTheme.colorScheme.primary,
                     )
                 }
                 Text(
@@ -601,7 +604,7 @@ class NavigationSettingsScreen(
                         .weight(1f)
                         .padding(start = 16.dp),
                     style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Medium
+                    fontWeight = FontWeight.Medium,
                 )
 
                 if (isVisible && reorderableScope != null) {
@@ -613,12 +616,12 @@ class NavigationSettingsScreen(
                                     Log.d("AniZenNav", "Drag started: ${item.id}")
                                 },
                             )
-                        }
+                        },
                     ) {
                         Icon(
                             imageVector = MaterialSymbols.Rounded.DragHandle,
                             contentDescription = "Reorder",
-                            tint = MaterialTheme.colorScheme.primary
+                            tint = MaterialTheme.colorScheme.primary,
                         )
                     }
                 }
@@ -627,7 +630,7 @@ class NavigationSettingsScreen(
                     Icon(
                         imageVector = if (isVisible) MaterialSymbols.RoundedFilled.VisibilityOff else MaterialSymbols.RoundedFilled.Visibility,
                         contentDescription = if (isVisible) "Hide" else "Show",
-                        tint = if (toggleEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+                        tint = if (toggleEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
                     )
                 }
             }

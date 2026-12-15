@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.updates
 
+// ANZ -->
 import android.app.Application
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Immutable
@@ -26,44 +27,35 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-// ANZ -->
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
-// ANZ <--
 import kotlinx.coroutines.flow.merge
-// ANZ -->
 import kotlinx.coroutines.flow.onEach
-// ANZ <--
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import logcat.LogPriority
-// ANZ -->
 import tachiyomi.core.common.preference.TriState
-// ANZ <--
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.core.common.util.lang.launchNonCancellable
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.anime.interactor.GetAnime
-import tachiyomi.domain.download.service.DownloadPreferences
 import tachiyomi.domain.category.interactor.GetCategories
+import tachiyomi.domain.download.service.DownloadPreferences
 import tachiyomi.domain.episode.interactor.GetEpisode
-// ANZ -->
 import tachiyomi.domain.episode.interactor.GetExcludedScanlators
-// ANZ <--
 import tachiyomi.domain.episode.interactor.UpdateEpisode
 import tachiyomi.domain.episode.model.EpisodeUpdate
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.domain.updates.interactor.GetUpdates
 import tachiyomi.domain.updates.model.UpdatesWithRelations
-// ANZ -->
 import tachiyomi.domain.updates.service.UpdatesPreferences
-// ANZ <--
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import java.time.ZonedDateTime
+// ANZ <--
 
 class UpdatesScreenModel(
     private val sourceManager: SourceManager = Injekt.get(),
@@ -393,7 +385,8 @@ class UpdatesScreenModel(
                 // ANZ -->
                 is EpisodeDownloadAction.CheckEmptyFolder,
                 EpisodeDownloadAction.DeleteEmptyFolder,
-                EpisodeDownloadAction.CreateFolder -> {
+                EpisodeDownloadAction.CreateFolder,
+                -> {
                     val update = items.singleOrNull()?.update ?: return@launch
                     val anime = getAnime.await(update.animeId) ?: return@launch
                     val episode = getEpisode.await(update.episodeId) ?: return@launch
@@ -458,6 +451,7 @@ class UpdatesScreenModel(
     }
 
     // AM (FILLERMARK) -->
+
     /**
      * Fillermarks the given list of episodes.
      * @param updates the list of episodes to fillermark.
@@ -689,6 +683,7 @@ class UpdatesScreenModel(
             val animeId: Long,
             val sourceId: Long,
         ) : Dialog
+
         // ANZ -->
         data object FilterSheet : Dialog
         // ANZ <--

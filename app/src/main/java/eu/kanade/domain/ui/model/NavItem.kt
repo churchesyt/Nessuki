@@ -10,11 +10,16 @@ import eu.kanade.tachiyomi.ui.home.FeedTab
 import eu.kanade.tachiyomi.ui.library.LibraryTab
 import eu.kanade.tachiyomi.ui.more.MoreTab
 import eu.kanade.tachiyomi.ui.updates.UpdatesTab
-import kotlinx.collections.immutable.*
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableMap
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toImmutableMap
 import mihon.feature.airingschedule.AiringScheduleTab
-import tachiyomi.i18n.MR
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.CalendarMonth
+import tachiyomi.i18n.MR
 
 sealed interface NavAction {
     val requiresConfirmation: Boolean get() = false
@@ -47,8 +52,13 @@ sealed interface NavAction {
 
     companion object {
         val ALL = listOf(
-            Default, OpenExtensions, OpenSettings, ClearHistory,
-            RefreshUpdates, OpenDownloads, GlobalSearch
+            Default,
+            OpenExtensions,
+            OpenSettings,
+            ClearHistory,
+            RefreshUpdates,
+            OpenDownloads,
+            GlobalSearch,
         )
     }
 }
@@ -62,7 +72,7 @@ data class NavConfig(
     val version: Int = NavConfig.CURRENT_VERSION,
     val visibleTabs: ImmutableList<String>,
     val hiddenTabs: ImmutableList<String>,
-    val behaviorMap: ImmutableMap<String, NavBehavior> = persistentMapOf()
+    val behaviorMap: ImmutableMap<String, NavBehavior> = persistentMapOf(),
 ) {
     companion object {
         const val CURRENT_VERSION = 2
@@ -74,7 +84,7 @@ data class NavLayoutPack(
     val name: String,
     val description: String,
     val config: NavConfig,
-    val author: String = "AniZen"
+    val author: String = "AniZen",
 )
 
 object NavCommunityRegistry {
@@ -83,20 +93,20 @@ object NavCommunityRegistry {
             id = "minimal",
             name = "The Minimalist",
             description = "For users who want zero distractions. Just Library and More.",
-            config = NavPresets.MINIMAL
+            config = NavPresets.MINIMAL,
         ),
         NavLayoutPack(
             id = "power",
             name = "The Power User",
             description = "Access everything instantly. Feed, Updates, and History on the front line.",
-            config = NavPresets.POWER
+            config = NavPresets.POWER,
         ),
         NavLayoutPack(
             id = "classic",
             name = "Classic Tachi",
             description = "The familiar layout you know and love.",
-            config = NavPresets.DEFAULT
-        )
+            config = NavPresets.DEFAULT,
+        ),
     )
 }
 
@@ -112,7 +122,9 @@ object NavConfigSerializer {
 
     fun deserialize(input: String): NavConfig? {
         return try {
-            val decoded = if (input.contains("|")) input else {
+            val decoded = if (input.contains("|")) {
+                input
+            } else {
                 String(android.util.Base64.decode(input, android.util.Base64.URL_SAFE))
             }
             val parts = decoded.split("|")
@@ -134,7 +146,7 @@ object NavConfigSerializer {
                         if (actions.size == 2) {
                             behaviorMap[tabId] = NavBehavior(
                                 onLongClick = parseAction(actions[0]),
-                                onDoubleTap = parseAction(actions[1])
+                                onDoubleTap = parseAction(actions[1]),
                             )
                         }
                     }
@@ -227,7 +239,7 @@ object NavConfigValidator {
             version = NavConfig.CURRENT_VERSION,
             visibleTabs = visible.toImmutableList(),
             hiddenTabs = hidden.toImmutableList(),
-            behaviorMap = config.behaviorMap
+            behaviorMap = config.behaviorMap,
         )
     }
 }
@@ -235,17 +247,17 @@ object NavConfigValidator {
 object NavPresets {
     val DEFAULT = NavConfig(
         visibleTabs = persistentListOf(NavItem.LIBRARY.id, NavItem.UPDATES.id, NavItem.HISTORY.id, NavItem.BROWSE.id, NavItem.MORE.id),
-        hiddenTabs = persistentListOf(NavItem.FEED.id)
+        hiddenTabs = persistentListOf(NavItem.FEED.id),
     )
 
     val MINIMAL = NavConfig(
         visibleTabs = persistentListOf(NavItem.LIBRARY.id, NavItem.MORE.id),
-        hiddenTabs = persistentListOf(NavItem.FEED.id, NavItem.UPDATES.id, NavItem.HISTORY.id, NavItem.BROWSE.id)
+        hiddenTabs = persistentListOf(NavItem.FEED.id, NavItem.UPDATES.id, NavItem.HISTORY.id, NavItem.BROWSE.id),
     )
 
     val POWER = NavConfig(
         visibleTabs = persistentListOf(NavItem.LIBRARY.id, NavItem.FEED.id, NavItem.UPDATES.id, NavItem.BROWSE.id, NavItem.MORE.id),
-        hiddenTabs = persistentListOf(NavItem.HISTORY.id)
+        hiddenTabs = persistentListOf(NavItem.HISTORY.id),
     )
 }
 
@@ -256,7 +268,7 @@ enum class NavItem(
     val iconRes: Int,
     val staticIconRes: Int,
     val iconVector: ImageVector? = null,
-    val behavior: NavBehavior = NavBehavior()
+    val behavior: NavBehavior = NavBehavior(),
 ) {
     LIBRARY("library", MR.strings.label_library, LibraryTab, R.drawable.animated_library, R.drawable.ic_animelibrary_outline_24dp),
     FEED("feed", MR.strings.feed, FeedTab, R.drawable.ic_dynamic_feed_24dp, R.drawable.ic_dynamic_feed_24dp),
@@ -271,7 +283,8 @@ enum class NavItem(
         MaterialSymbols.Rounded.CalendarMonth,
     ),
     BROWSE("browse", MR.strings.browse, BrowseTab, R.drawable.animated_browse_enter, R.drawable.ic_browse_filled_24dp),
-    MORE("more", MR.strings.label_more, MoreTab, R.drawable.animated_more_enter, R.drawable.ic_overflow_24dp);
+    MORE("more", MR.strings.label_more, MoreTab, R.drawable.animated_more_enter, R.drawable.ic_overflow_24dp),
+    ;
 
     companion object {
         fun fromId(id: String): NavItem? = entries.find { it.id == id }
