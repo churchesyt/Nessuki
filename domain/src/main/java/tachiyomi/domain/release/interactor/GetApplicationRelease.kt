@@ -19,7 +19,7 @@ class GetApplicationRelease(
     suspend fun await(arguments: Arguments): Result {
         val now = Instant.now()
 
-        // Limit checks to once every 3 days at most
+        // Limit checks to once every 2 days at most
         val nextCheckTime = Instant.ofEpochMilli(lastChecked.get()).plus(2, ChronoUnit.DAYS)
         if (!arguments.forceCheck && now.isBefore(nextCheckTime)) {
             return Result.NoNewUpdate
@@ -28,7 +28,7 @@ class GetApplicationRelease(
         // KMK -->
         val releases = service.releaseNotes(arguments.repository)
             .filter {
-                !it.preRelease &&
+                !it.preRelease && !it.draft && (!it.version.startsWith("nessuki-") || it.hasApk()) &&
                     isNewVersion(
                         arguments.isPreview,
                         arguments.commitCount,
@@ -37,29 +37,19 @@ class GetApplicationRelease(
                     )
             }
 
+        lastChecked.set(now.toEpochMilli())
         val latest = releases.getLatest() ?: return Result.NoNewUpdate
         // KMK <--
 
-        lastChecked.set(now.toEpochMilli())
-
-        // Check if latest version is different from current version
-        val isNewVersion = isNewVersion(
-            isPreview = arguments.isPreview,
-            commitCount = arguments.commitCount,
-            versionName = arguments.versionName,
-            versionTag = latest.version,
-        )
-        return when {
-            isNewVersion && arguments.isThirdParty -> Result.ThirdPartyInstallation
-            isNewVersion -> Result.NewUpdate(latest)
-            else -> Result.NoNewUpdate
-        }
+        // ANZ -->
+        return if (arguments.isThirdParty) Result.ThirdPartyInstallation else Result.NewUpdate(latest)
+        // ANZ <--
     }
 
     // KMK -->
     suspend fun awaitReleaseNotes(arguments: Arguments): Result {
         val releases = service.releaseNotes(arguments.repository)
-            .filter { !it.preRelease }
+            .filter { !it.preRelease && !it.draft }
         val checksumRegex = """---(\R|.)*Checksums(\R|.)*""".toRegex()
 
         val release = releases.firstOrNull()
@@ -89,29 +79,13 @@ class GetApplicationRelease(
         versionName: String,
         versionTag: String,
     ): Boolean {
-        // Removes prefixes like "r" or "v"
-        val newVersion = versionTag.replace("[^\\d.]".toRegex(), "")
+        // ANZ -->
         return if (isPreview) {
-            // Preview builds: based on releases in "salmanbappi/AniZen" repo
-            // tagged as something like "r1234"
-            newVersion.toInt() > commitCount
+            (versionTag.removePrefix("r").toIntOrNull() ?: return false) > commitCount
         } else {
-            // Release builds: based on releases in "salmanbappi/AniZen" repo
-            // tagged as something like "v0.1.2"
-            val oldVersion = versionName.replace("[^\\d.]".toRegex(), "")
-
-            val newSemVer = newVersion.split(".").map { it.toInt() }
-            val oldSemVer = oldVersion.split(".").map { it.toInt() }
-
-            oldSemVer.mapIndexed { index, i ->
-                if (newSemVer[index] > i) {
-                    return true
-                }
-                if (newSemVer[index] < i) return false
-            }
-
-            false
+            isNewVersion(versionName, versionTag)
         }
+        // ANZ <--
     }
 
     data class Arguments(
@@ -150,3 +124,22 @@ internal fun List<Release>.getLatest(): Release? {
         )
 }
 // KMK <--
+
+// ANZ -->
+// GitHub uses nessuki-v0.6.5-9. The final number identifies the CI run, not the patch version.
+private val releaseTag = Regex("""(?:nessuki-)?v?(\d+)\.(\d+)\.(\d+)(?:-\d+)?""")
+
+private fun releaseVersion(tag: String): List<Int>? =
+    releaseTag.matchEntire(tag)?.destructured?.let { (major, minor, patch) ->
+        listOf(major, minor, patch).map { it.toIntOrNull() ?: return null }
+    }
+
+fun isNewVersion(current: String, tag: String): Boolean {
+    val installed = releaseVersion(current) ?: return false
+    val available = releaseVersion(tag) ?: return false
+    for (index in installed.indices) {
+        if (available[index] != installed[index]) return available[index] > installed[index]
+    }
+    return false
+}
+// ANZ <--

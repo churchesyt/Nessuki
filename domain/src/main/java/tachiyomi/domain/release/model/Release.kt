@@ -16,21 +16,18 @@ data class Release(
     // KMK <--
 ) {
 
-    /**
-     * Get download link of latest release from the assets.
-     * @return download link of latest release.
-     */
-    fun getDownloadLink(): String {
-        val apkVariant = when (Build.SUPPORTED_ABIS[0]) {
-            "arm64-v8a" -> "arm64-v8a"
-            "armeabi-v7a" -> "armeabi-v7a"
-            "x86" -> "x86"
-            "x86_64" -> "x86_64"
-            else -> ""
-        }
+    // ANZ -->
+    fun hasApk(): Boolean = assets.any { it.endsWith(".apk") }
 
-        return assets.find { it.contains(apkVariant, ignoreCase = true) } ?: assets[0]
+    fun getDownloadLink(): String = selectApk(Build.SUPPORTED_ABIS.toList())
+
+    fun selectApk(abis: List<String>): String {
+        val apks = assets.filter { it.endsWith(".apk") }
+        return (abis + "universal").firstNotNullOfOrNull { abi ->
+            apks.firstOrNull { it.endsWith("-$abi-release.apk") }
+        } ?: apks.firstOrNull() ?: releaseLink
     }
+    // ANZ <--
 
     /**
      * Assets class containing download url.

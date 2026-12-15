@@ -10,7 +10,7 @@ import tachiyomi.domain.release.model.Release
 @Serializable
 data class GithubRelease(
     @SerialName("tag_name") val version: String,
-    @SerialName("body") val info: String,
+    @SerialName("body") val info: String? = null,
     @SerialName("html_url") val releaseLink: String,
     @SerialName("assets") val assets: List<GitHubAssets>,
     // KMK -->
@@ -43,9 +43,10 @@ val gitHubUsernameMentionRegex =
     )
 
 // KMK -->
+
 /**
- * Convert from: https://github.com/salmanbappi/AniZen/compare/23d862d17...48fb4a2e6
- * to: [salmanbappi/AniZen@23d862d17...48fb4a2e6](https://github.com/salmanbappi/AniZen/compare/23d862d17...48fb4a2e6)
+ * Convert from: https://github.com/churchesyt/Nessuki/compare/23d862d17...48fb4a2e6
+ * to: [churchesyt/Nessuki@23d862d17...48fb4a2e6](https://github.com/churchesyt/Nessuki/compare/23d862d17...48fb4a2e6)
  */
 val gitHubCommitsCompareRegex =
     """(\[[^]]+]\()?https://github.com/(?<owner>[^/]+)/(?<repo>[^/]+)/compare/(?<from>[0-9a-f.rv]+)\.\.\.(?<to>[0-9a-f.rv]+)\)?"""
@@ -55,7 +56,7 @@ val gitHubCommitsCompareRegex =
 val releaseMapper: (GithubRelease) -> Release = {
     Release(
         it.version,
-        it.info
+        it.info.orEmpty()
             .replace(gitHubUsernameMentionRegex) { mention ->
                 "[${mention.value}](https://github.com/${mention.value.substring(1)})"
             }

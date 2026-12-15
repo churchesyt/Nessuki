@@ -33,6 +33,7 @@ jobs:
       - name: Build signed APKs
         shell: bash
         env:
+          NESSUKI_COMMENTS_APP_AUTH_KEY: ${{ secrets.NESSUKI_COMMENTS_APP_AUTH_KEY }}
           SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
           SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
           SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
@@ -49,7 +50,7 @@ jobs:
           trap 'rm -f app/nessuki.jks' EXIT
           printf '%s' "$SIGNING_KEYSTORE_BASE64" | base64 --decode > app/nessuki.jks
           unset SIGNING_KEYSTORE_BASE64
-          ./gradlew :app:assembleRelease -Pinclude-telemetry=false --no-daemon
+          ./gradlew :app:assembleRelease -Penable-updater=true -Pinclude-telemetry=false --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: Nessuki-release

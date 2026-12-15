@@ -34,12 +34,17 @@ class NewUpdateScreenModel(
     private val context: Application = Injekt.get(),
     private val network: NetworkHelper = Injekt.get(),
     private val preferences: BasePreferences = Injekt.get(),
+    autoDownload: Boolean = false,
 ) : StateScreenModel<NewUpdateScreenModel.State>(State(changelogInfo = changelogInfo)) {
 
     private val apkFile: File
         get() = File(context.externalCacheDir ?: context.cacheDir, "update.apk")
 
     private var downloadJob: Job? = null
+
+    init {
+        if (autoDownload) startDownload()
+    }
 
     fun startDownload() {
         if (downloadJob?.isActive == true) return

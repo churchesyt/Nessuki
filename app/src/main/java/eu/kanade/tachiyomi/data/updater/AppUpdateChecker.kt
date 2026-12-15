@@ -3,7 +3,7 @@ package eu.kanade.tachiyomi.data.updater
 import android.content.Context
 import android.os.Build
 import eu.kanade.tachiyomi.BuildConfig
-import eu.kanade.tachiyomi.util.system.isPreviewBuildType
+import eu.kanade.tachiyomi.util.system.isReleaseBuildType
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.domain.UnsortedPreferences
 import tachiyomi.domain.release.interactor.GetApplicationRelease
@@ -12,12 +12,7 @@ import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
 
-class AppUpdateChecker(
-    // KMK -->
-    private val peekIntoPreview: Boolean = false,
-    // KMK <--
-) {
-
+class AppUpdateChecker {
     private val getApplicationRelease: GetApplicationRelease by injectLazy()
 
     // KMK -->
@@ -41,11 +36,11 @@ class AppUpdateChecker(
         return withIOContext {
             val result = getApplicationRelease.await(
                 GetApplicationRelease.Arguments(
-                    isPreview = isPreviewBuildType || peekIntoPreview,
-                    isThirdParty = true,
+                    isPreview = false,
+                    isThirdParty = !isReleaseBuildType,
                     commitCount = BuildConfig.COMMIT_COUNT.toInt(),
                     versionName = BuildConfig.VERSION_NAME,
-                    repository = getGithubRepo(peekIntoPreview),
+                    repository = GITHUB_REPO,
                     forceCheck = forceCheck,
                 ),
             )
@@ -56,7 +51,7 @@ class AppUpdateChecker(
             // ANZ <--
 
             // KMK -->
-            if (!peekIntoPreview && notify && !isSkipped) {
+            if (notify && !isSkipped) {
                 // KMK <--
                 when (result) {
                     is GetApplicationRelease.Result.NewUpdate -> {
@@ -88,15 +83,15 @@ class AppUpdateChecker(
     }
 
     // KMK -->
-    suspend fun getReleaseNotes(context: Context): GetApplicationRelease.Result {
+    suspend fun getReleaseNotes(): GetApplicationRelease.Result {
         return withIOContext {
             getApplicationRelease.awaitReleaseNotes(
                 GetApplicationRelease.Arguments(
-                    isPreview = isPreviewBuildType || peekIntoPreview,
-                    isThirdParty = true,
+                    isPreview = false,
+                    isThirdParty = !isReleaseBuildType,
                     commitCount = BuildConfig.COMMIT_COUNT.toInt(),
                     versionName = BuildConfig.VERSION_NAME,
-                    repository = getGithubRepo(peekIntoPreview),
+                    repository = GITHUB_REPO,
                 ),
             )
         }
@@ -104,22 +99,8 @@ class AppUpdateChecker(
     // KMK <--
 }
 
-val GITHUB_REPO: String by lazy { getGithubRepo() }
-
-fun getGithubRepo(peekIntoPreview: Boolean = false): String =
-    if (isPreviewBuildType || peekIntoPreview) {
-        "salmanbappi/anizen-preview"
-    } else {
-        "salmanbappi/AniZen"
-    }
-
-val RELEASE_TAG: String by lazy { getReleaseTag() }
-
-fun getReleaseTag(peekIntoPreview: Boolean = false): String =
-    if (isPreviewBuildType || peekIntoPreview) {
-        "r${BuildConfig.COMMIT_COUNT}"
-    } else {
-        "v${BuildConfig.VERSION_NAME}"
-    }
-
-val RELEASE_URL = "https://github.com/$GITHUB_REPO/releases/tag/$RELEASE_TAG"
+// ANZ -->
+const val GITHUB_REPO = "churchesyt/Nessuki"
+const val PROJECT_URL = "https://github.com/$GITHUB_REPO"
+const val RELEASE_URL = "$PROJECT_URL/releases"
+// ANZ <--

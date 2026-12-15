@@ -18,6 +18,7 @@ class NewUpdateScreen(
     private val changelogInfo: String,
     private val releaseLink: String,
     private val downloadLink: String,
+    private val autoDownload: Boolean = false,
 ) : Screen() {
 
     @Composable
@@ -38,6 +39,7 @@ class NewUpdateScreen(
             NewUpdateScreenModel(
                 changelogInfo = changelogInfoNoChecksum,
                 downloadLink = downloadLink,
+                autoDownload = autoDownload,
             )
         }
 

@@ -3,8 +3,6 @@ package eu.kanade.presentation.more.settings.screen.about
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -14,7 +12,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
@@ -29,21 +26,18 @@ import eu.kanade.presentation.util.LocalBackPress
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.BuildConfig
 import eu.kanade.tachiyomi.data.updater.AppUpdateChecker
-import eu.kanade.tachiyomi.ui.more.ComingUpdatesScreen
+import eu.kanade.tachiyomi.data.updater.GITHUB_REPO
+import eu.kanade.tachiyomi.data.updater.PROJECT_URL
+import eu.kanade.tachiyomi.data.updater.RELEASE_URL
 import eu.kanade.tachiyomi.ui.more.NewUpdateScreen
 import eu.kanade.tachiyomi.ui.more.WhatsNewScreen
 import eu.kanade.tachiyomi.util.CrashLogUtil
 import eu.kanade.tachiyomi.util.lang.toDateTimestampString
 import eu.kanade.tachiyomi.util.system.copyToClipboard
-import eu.kanade.tachiyomi.util.system.isDebugBuildType
-import eu.kanade.tachiyomi.util.system.isPreviewBuildType
-import eu.kanade.tachiyomi.util.system.isReleaseBuildType
+import eu.kanade.tachiyomi.util.system.openInBrowser
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.launch
 import logcat.LogPriority
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Favorite
-import mihon.icons.simpleicons.Discord
 import mihon.icons.simpleicons.Github
 import mihon.icons.simpleicons.SimpleIcons
 import tachiyomi.core.common.util.lang.withIOContext
@@ -51,8 +45,7 @@ import tachiyomi.core.common.util.lang.withUIContext
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.release.interactor.GetApplicationRelease
 import tachiyomi.i18n.MR
-import tachiyomi.i18n.kmk.KMR
-import tachiyomi.presentation.core.components.LinkIcon
+import tachiyomi.i18n.ank.AMR
 import tachiyomi.presentation.core.components.ScrollbarLazyColumn
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
@@ -77,7 +70,6 @@ object AboutScreen : Screen() {
 
         // KMK -->
         var isCheckingWhatsNew by remember { mutableStateOf(false) }
-        var isCheckingWhatsComing by remember { mutableStateOf(false) }
         // KMK <--
 
         // SY -->
@@ -118,10 +110,16 @@ object AboutScreen : Screen() {
                 }
 
                 item {
-                    MoreSection(title = "App Information", useContainer = useContainer) {
+                    MoreSection(title = "Nessuki", useContainer = useContainer) {
                         MoreItem(
                             title = stringResource(MR.strings.version),
+                            // ANZ -->
                             subtitle = getVersionName(withBuildDate = true),
+                            onClick = { uriHandler.openUri(RELEASE_URL) },
+                        )
+                        MoreItem(
+                            title = stringResource(AMR.strings.nessuki_debug_info),
+                            // ANZ <--
                             onClick = {
                                 val deviceInfo = CrashLogUtil(context).getDebugInfo()
                                 context.copyToClipboard("Debug information", deviceInfo)
@@ -130,7 +128,7 @@ object AboutScreen : Screen() {
 
                         MoreItem(
                             title = stringResource(MR.strings.check_for_updates),
-                            subtitle = if (isCheckingUpdates) "Checking..." else null,
+                            subtitle = if (isCheckingUpdates) stringResource(AMR.strings.nessuki_checking) else null,
                             onClick = {
                                 if (!isCheckingUpdates) {
                                     scope.launch {
@@ -144,6 +142,9 @@ object AboutScreen : Screen() {
                                                     changelogInfo = result.release.info,
                                                     releaseLink = result.release.releaseLink,
                                                     downloadLink = result.release.getDownloadLink(),
+                                                    // ANZ -->
+                                                    autoDownload = true,
+                                                    // ANZ <--
                                                 )
                                                 navigator.push(updateScreen)
                                             },
@@ -159,7 +160,7 @@ object AboutScreen : Screen() {
                         // KMK -->
                         MoreItem(
                             title = stringResource(MR.strings.whats_new),
-                            subtitle = if (isCheckingWhatsNew) "Checking..." else null,
+                            subtitle = if (isCheckingWhatsNew) stringResource(AMR.strings.nessuki_checking) else null,
                             onClick = {
                                 if (!isCheckingWhatsNew) {
                                     scope.launch {
@@ -185,111 +186,34 @@ object AboutScreen : Screen() {
                             },
                         )
 
-                        if (isReleaseBuildType || isDebugBuildType) {
-                            MoreItem(
-                                title = stringResource(KMR.strings.whats_coming),
-                                subtitle = if (isCheckingWhatsComing) "Checking..." else null,
-                                onClick = {
-                                    if (!isCheckingWhatsComing) {
-                                        scope.launch {
-                                            isCheckingWhatsComing = true
-
-                                            checkVersion(
-                                                context = context,
-                                                onAvailableUpdate = { result ->
-                                                    val updateScreen = ComingUpdatesScreen(
-                                                        versionName = result.release.version,
-                                                        changelogInfo = result.release.info,
-                                                        releaseLink = result.release.releaseLink,
-                                                        downloadLink = result.release.getDownloadLink(),
-                                                    )
-                                                    navigator.push(updateScreen)
-                                                },
-                                                onFinish = {
-                                                    isCheckingWhatsComing = false
-                                                },
-                                                peekIntoPreview = true,
-                                            )
-                                        }
-                                    }
-                                },
-                            )
-                        }
                         // KMK <--
                     }
                 }
 
+                // ANZ -->
                 item {
-                    MoreSection(title = "Community", useContainer = useContainer) {
+                    MoreSection(title = "GitHub", useContainer = useContainer) {
                         MoreItem(
-                            title = stringResource(MR.strings.help_translate),
-                            onClick = {
-                                uriHandler.openUri(
-                                    "https://crowdin.com/project/komikku/" +
-                                        "invite?h=f922abd4193e77309b084a08c74b89872112170",
-                                )
-                            },
+                            title = GITHUB_REPO,
+                            icon = if (useContainer) SimpleIcons.Github else null,
+                            onClick = { uriHandler.openUri(PROJECT_URL) },
                         )
-
+                        MoreItem(
+                            title = stringResource(AMR.strings.nessuki_releases),
+                            onClick = { uriHandler.openUri(RELEASE_URL) },
+                        )
+                        MoreItem(
+                            title = stringResource(AMR.strings.nessuki_changes),
+                            onClick = { uriHandler.openUri("$PROJECT_URL/commits/main/") },
+                        )
+                        MoreItem(
+                            title = stringResource(AMR.strings.nessuki_issues),
+                            onClick = { uriHandler.openUri("$PROJECT_URL/issues") },
+                        )
                         MoreItem(
                             title = stringResource(MR.strings.licenses),
                             onClick = { navigator.push(OpenSourceLicensesScreen()) },
                         )
-
-                        MoreItem(
-                            title = stringResource(MR.strings.privacy_policy),
-                            onClick = { uriHandler.openUri("https://mihon.app/privacy/") },
-                        )
-
-                        // ANZ -->
-                        MoreItem(
-                            title = stringResource(MR.strings.label_sponsor_me),
-                            icon = if (useContainer) MaterialSymbols.Rounded.Favorite else null,
-                            onClick = { uriHandler.openUri("https://www.patreon.com/10625779/join") },
-                        )
-                        // ANZ <--
-                    }
-                }
-
-                // ANZ -->
-                if (useContainer) {
-                    item {
-                        MoreSection(title = "Links", useContainer = true) {
-                            MoreItem(
-                                title = "Discord",
-                                subtitle = "Join our community",
-                                icon = SimpleIcons.Discord,
-                                iconTint = Color(0xFF5865F2),
-                                onClick = { uriHandler.openUri("https://discord.gg/J2wmZqEJnS") },
-                            )
-                            MoreItem(
-                                title = "GitHub",
-                                subtitle = "Source code",
-                                icon = SimpleIcons.Github,
-                                iconTint = MaterialTheme.colorScheme.onSurface,
-                                onClick = { uriHandler.openUri("https://github.com/salmanbappi/AniZen") },
-                            )
-                        }
-                    }
-                } else {
-                    item {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 8.dp),
-                            horizontalArrangement = Arrangement.Center,
-                        ) {
-                            LinkIcon(
-                                label = "Discord",
-                                icon = SimpleIcons.Discord,
-                                url = "https://discord.gg/J2wmZqEJnS",
-                            )
-                            LinkIcon(
-                                label = "GitHub",
-                                icon = SimpleIcons.Github,
-                                url = "https://github.com/salmanbappi/AniZen",
-                            )
-                        }
                     }
                 }
                 // ANZ <--
@@ -311,15 +235,8 @@ object AboutScreen : Screen() {
         context: Context,
         onAvailableUpdate: (GetApplicationRelease.Result.NewUpdate) -> Unit,
         onFinish: () -> Unit,
-        // KMK -->
-        peekIntoPreview: Boolean = false,
-        // KMK <--
     ) {
-        val updateChecker = AppUpdateChecker(
-            // KMK -->
-            peekIntoPreview = peekIntoPreview,
-            // KMK <--
-        )
+        val updateChecker = AppUpdateChecker()
         withUIContext {
             try {
                 // ANZ -->
@@ -334,7 +251,9 @@ object AboutScreen : Screen() {
                     is GetApplicationRelease.Result.OsTooOld -> {
                         context.toast(MR.strings.update_check_eol)
                     }
-                    else -> {}
+                    // ANZ -->
+                    is GetApplicationRelease.Result.ThirdPartyInstallation -> context.openInBrowser(RELEASE_URL)
+                    // ANZ <--
                 }
             } catch (e: Exception) {
                 context.toast(e.message)
@@ -354,11 +273,13 @@ object AboutScreen : Screen() {
         val updateChecker = AppUpdateChecker()
         withUIContext {
             try {
-                when (val result = withIOContext { updateChecker.getReleaseNotes(context) }) {
+                when (val result = withIOContext { updateChecker.getReleaseNotes() }) {
                     is GetApplicationRelease.Result.NewUpdate -> {
                         onAvailableUpdate(result)
                     }
-                    else -> {}
+                    // ANZ -->
+                    else -> context.openInBrowser(RELEASE_URL)
+                    // ANZ <--
                 }
             } catch (e: Exception) {
                 context.toast(e.message)
@@ -371,35 +292,10 @@ object AboutScreen : Screen() {
     // KMK <--
 
     fun getVersionName(withBuildDate: Boolean): String {
-        return when {
-            isDebugBuildType -> {
-                "Debug ${BuildConfig.COMMIT_SHA}".let {
-                    if (withBuildDate) {
-                        "$it (${getFormattedBuildTime()})"
-                    } else {
-                        it
-                    }
-                }
-            }
-            isPreviewBuildType -> {
-                "Beta r${BuildConfig.COMMIT_COUNT}".let {
-                    if (withBuildDate) {
-                        "$it (${BuildConfig.COMMIT_SHA}, ${getFormattedBuildTime()})"
-                    } else {
-                        "$it (${BuildConfig.COMMIT_SHA})"
-                    }
-                }
-            }
-            else -> {
-                "Stable ${BuildConfig.VERSION_NAME}".let {
-                    if (withBuildDate) {
-                        "$it (${getFormattedBuildTime()})"
-                    } else {
-                        it
-                    }
-                }
-            }
-        }
+        // ANZ -->
+        val version = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}, ${BuildConfig.BUILD_TYPE})"
+        return if (withBuildDate) "$version · ${getFormattedBuildTime()}" else version
+        // ANZ <--
     }
 
     internal fun getFormattedBuildTime(): String {
