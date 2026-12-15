@@ -80,6 +80,10 @@ object ExtensionLoader {
             PACKAGE_FLAGS,
         )
             ?.takeIf { isPackageAnExtension(it) } ?: return false
+        // ANZ -->
+        val candidateSignatures = getSignatures(extension)
+        if (candidateSignatures.isNullOrEmpty()) return false
+        // ANZ <--
         val currentExtension = getExtensionPackageInfoFromPkgName(
             context,
             extension.packageName,
@@ -93,16 +97,9 @@ object ExtensionLoader {
                 return false
             }
 
-            val extensionSignatures = getSignatures(extension)
-            if (extensionSignatures.isNullOrEmpty()) {
-                logcat(LogPriority.ERROR) { "Extension to be installed is not signed." }
-                return false
-            }
-
             // ANZ -->
-            val currentSignatures = getSignatures(currentExtension)
-            if (currentSignatures != null && !extensionSignatures.containsAll(currentSignatures)) {
-                logcat(LogPriority.ERROR) { "Installed extension signature is not matched." }
+            if (!matchesInstalledSignatures(getSignatures(currentExtension), candidateSignatures)) {
+                logcat(LogPriority.ERROR) { "Cannot verify installed extension signature." }
                 return false
             }
             // ANZ <--
@@ -586,3 +583,8 @@ object ExtensionLoader {
         val isShared: Boolean,
     )
 }
+
+// ANZ -->
+internal fun matchesInstalledSignatures(installed: List<String>?, candidate: List<String>): Boolean =
+    !installed.isNullOrEmpty() && candidate.containsAll(installed)
+// ANZ <--
