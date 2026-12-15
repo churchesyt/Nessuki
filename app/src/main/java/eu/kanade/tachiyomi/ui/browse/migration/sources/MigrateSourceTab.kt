@@ -1,13 +1,7 @@
 package eu.kanade.tachiyomi.ui.browse.migration.sources
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.HelpOutline
-import androidx.compose.material.icons.outlined.ArrowDownward
-import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.outlined.Checklist
-import androidx.compose.material.icons.outlined.Numbers
-import androidx.compose.material.icons.outlined.SelectAll
-import androidx.compose.material.icons.outlined.SortByAlpha
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -17,13 +11,15 @@ import cafe.adriel.voyager.core.model.rememberScreenModel
 import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
-import eu.kanade.domain.source.interactor.SetMigrateSorting
 import eu.kanade.presentation.browse.MigrateSourceScreen
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.TabContent
 import eu.kanade.tachiyomi.ui.browse.migration.anime.MigrateAnimeScreen
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.map
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.automirroredrounded.Help
+import mihon.icons.materialsymbols.rounded.SelectAll
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.sy.SYMR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -35,39 +31,17 @@ fun Screen.migrateSourceTab(): TabContent {
     val screenModel = rememberScreenModel { MigrateSourceScreenModel() }
     val selectionMode by screenModel.state.map { it.selectionMode }.collectAsStateWithLifecycle(false)
     val selectedSourcesCount by screenModel.state.map { it.selectedSources.size }.collectAsStateWithLifecycle(0)
-    val sortingMode by screenModel.state.map { it.sortingMode }.collectAsStateWithLifecycle(SetMigrateSorting.Mode.ALPHABETICAL)
-    val sortingDirection by screenModel.state.map { it.sortingDirection }.collectAsStateWithLifecycle(SetMigrateSorting.Direction.ASCENDING)
 
     val migrationHelpGuide = stringResource(MR.strings.migration_help_guide)
     val actionSelectAll = stringResource(MR.strings.action_select_all)
     val actionSelectNone = stringResource(SYMR.strings.select_none)
 
-    val actionSortAlpha = stringResource(MR.strings.action_sort_alpha)
-    val actionSortCount = stringResource(MR.strings.action_sort_count)
-    val sortModeTitle = if (sortingMode == SetMigrateSorting.Mode.ALPHABETICAL) {
-        actionSortAlpha
-    } else {
-        actionSortCount
-    }
-
-    val actionAsc = stringResource(MR.strings.action_asc)
-    val actionDesc = stringResource(MR.strings.action_desc)
-    val sortDirTitle = if (sortingDirection == SetMigrateSorting.Direction.ASCENDING) {
-        actionAsc
-    } else {
-        actionDesc
-    }
-
     return remember(
         selectionMode,
         selectedSourcesCount,
-        sortingMode,
-        sortingDirection,
         migrationHelpGuide,
         actionSelectAll,
         actionSelectNone,
-        sortModeTitle,
-        sortDirTitle,
     ) {
         TabContent(
             titleRes = if (selectionMode) MR.strings.label_migration else MR.strings.migrate,
@@ -79,7 +53,7 @@ fun Screen.migrateSourceTab(): TabContent {
                         add(
                             AppBar.Action(
                                 title = actionSelectAll,
-                                icon = Icons.Outlined.SelectAll,
+                                icon = MaterialSymbols.Rounded.SelectAll,
                                 onClick = screenModel::selectAll,
                             ),
                         )
@@ -91,37 +65,17 @@ fun Screen.migrateSourceTab(): TabContent {
                             ),
                         )
                     } else {
-                        add(
-                            AppBar.Action(
-                                title = sortModeTitle,
-                                icon = if (sortingMode == SetMigrateSorting.Mode.ALPHABETICAL) {
-                                    Icons.Outlined.SortByAlpha
-                                } else {
-                                    Icons.Outlined.Numbers
-                                },
-                                onClick = screenModel::toggleSortingMode,
-                            ),
-                        )
-                        add(
-                            AppBar.Action(
-                                title = sortDirTitle,
-                                icon = if (sortingDirection == SetMigrateSorting.Direction.ASCENDING) {
-                                    Icons.Outlined.ArrowUpward
-                                } else {
-                                    Icons.Outlined.ArrowDownward
-                                },
-                                onClick = screenModel::toggleSortingDirection,
-                            ),
-                        )
+                        // ANZ -->
                         add(
                             AppBar.Action(
                                 title = migrationHelpGuide,
-                                icon = Icons.AutoMirrored.Outlined.HelpOutline,
+                                icon = MaterialSymbols.AutoMirroredRounded.Help,
                                 onClick = {
                                     uriHandler.openUri("https://aniyomi.org/help/guides/source-migration/")
                                 },
                             ),
                         )
+                        // ANZ <--
                     }
                 }
                 .build(),

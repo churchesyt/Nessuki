@@ -31,24 +31,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Brush
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.HourglassEmpty
-import androidx.compose.material.icons.filled.PersonOutline
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material.icons.outlined.AttachMoney
-import androidx.compose.material.icons.outlined.Block
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Done
-import androidx.compose.material.icons.outlined.DoneAll
-import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.HourglassDisabled
-import androidx.compose.material.icons.outlined.Language
-import androidx.compose.material.icons.outlined.Pause
-import androidx.compose.material.icons.outlined.Public
-import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -107,6 +90,23 @@ import eu.kanade.tachiyomi.ui.anime.track.TrackItem
 import eu.kanade.tachiyomi.util.system.copyToClipboard
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.AttachMoney
+import mihon.icons.materialsymbols.rounded.Block
+import mihon.icons.materialsymbols.rounded.Check
+import mihon.icons.materialsymbols.rounded.Close
+import mihon.icons.materialsymbols.rounded.DoneAll
+import mihon.icons.materialsymbols.rounded.Favorite
+import mihon.icons.materialsymbols.rounded.HourglassEmpty
+import mihon.icons.materialsymbols.rounded.Person
+import mihon.icons.materialsymbols.rounded.Public
+import mihon.icons.materialsymbols.rounded.Schedule
+import mihon.icons.materialsymbols.rounded.Star
+import mihon.icons.materialsymbols.rounded.Sync
+import mihon.icons.materialsymbols.roundedfilled.Brush
+import mihon.icons.materialsymbols.roundedfilled.Favorite
+import mihon.icons.materialsymbols.roundedfilled.Pause
+import mihon.icons.materialsymbols.roundedfilled.Warning
 import tachiyomi.domain.anime.model.Anime
 import tachiyomi.domain.anime.model.asAnimeBackground
 import tachiyomi.domain.anime.model.asAnimeCover
@@ -387,7 +387,7 @@ fun AnimeActionRow(
         // ANZ <--
         AnimeActionButton(
             title = if (favorite) stringResource(MR.strings.in_library) else stringResource(MR.strings.add_to_library),
-            icon = if (favorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+            icon = if (favorite) MaterialSymbols.RoundedFilled.Favorite else MaterialSymbols.Rounded.Favorite,
             color = if (favorite) MaterialTheme.colorScheme.primary else defaultActionButtonColor,
             onClick = onAddToLibraryClicked,
             onLongClick = onEditCategory,
@@ -411,7 +411,7 @@ fun AnimeActionRow(
             icon = if (fetchInterval == tachiyomi.domain.anime.interactor.FetchInterval.MANUAL_DISABLE) {
                 Icons.Outlined.HourglassDisabled
             } else {
-                Icons.Default.HourglassEmpty
+                MaterialSymbols.Rounded.HourglassEmpty
             },
             color = if (isUserIntervalMode) MaterialTheme.colorScheme.primary else defaultActionButtonColor,
             onClick = { if (favorite) onEditIntervalClicked?.invoke() },
@@ -429,9 +429,9 @@ fun AnimeActionRow(
                 }
             },
             icon = if (mainTrackItem?.track != null || trackingCount > 0) {
-                Icons.Outlined.Done
+                MaterialSymbols.Rounded.Check
             } else {
-                Icons.Outlined.Sync
+                MaterialSymbols.Rounded.Sync
             },
             color = if (trackingCount == 0) defaultActionButtonColor else MaterialTheme.colorScheme.primary,
             onClick = onTrackingClicked,
@@ -442,7 +442,7 @@ fun AnimeActionRow(
         if (onWebViewClicked != null) {
             AnimeActionButton(
                 title = stringResource(MR.strings.action_web_view),
-                icon = Icons.Outlined.Public,
+                icon = MaterialSymbols.Rounded.Public,
                 color = defaultActionButtonColor,
                 onClick = onWebViewClicked,
                 onLongClick = onWebViewLongClicked,
@@ -734,7 +734,7 @@ private fun AnimeContentInfo(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            imageVector = Icons.Filled.PersonOutline,
+            imageVector = MaterialSymbols.Rounded.Person,
             contentDescription = null,
             modifier = Modifier.size(16.dp),
         )
@@ -772,7 +772,7 @@ private fun AnimeContentInfo(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                imageVector = Icons.Filled.Brush,
+                imageVector = MaterialSymbols.RoundedFilled.Brush,
                 contentDescription = null,
                 modifier = Modifier.size(16.dp),
             )
@@ -800,14 +800,14 @@ private fun AnimeContentInfo(
     ) {
         InfoChip(
             icon = when (status) {
-                SAnime.ONGOING.toLong() -> Icons.Outlined.Schedule
-                SAnime.COMPLETED.toLong() -> Icons.Outlined.DoneAll
-                SAnime.LICENSED.toLong() -> Icons.Outlined.AttachMoney
-                SAnime.PUBLISHING_FINISHED.toLong() -> Icons.Outlined.Done
-                SAnime.CANCELLED.toLong() -> Icons.Outlined.Close
-                SAnime.ON_HIATUS.toLong() -> Icons.Outlined.Pause
-                SAnime.UPCOMING.toLong() -> Icons.Filled.HourglassEmpty
-                else -> Icons.Outlined.Block
+                SAnime.ONGOING.toLong() -> MaterialSymbols.Rounded.Schedule
+                SAnime.COMPLETED.toLong() -> MaterialSymbols.Rounded.DoneAll
+                SAnime.LICENSED.toLong() -> MaterialSymbols.Rounded.AttachMoney
+                SAnime.PUBLISHING_FINISHED.toLong() -> MaterialSymbols.Rounded.Check
+                SAnime.CANCELLED.toLong() -> MaterialSymbols.Rounded.Close
+                SAnime.ON_HIATUS.toLong() -> MaterialSymbols.RoundedFilled.Pause
+                SAnime.UPCOMING.toLong() -> MaterialSymbols.Rounded.HourglassEmpty
+                else -> MaterialSymbols.Rounded.Block
             },
             text = when (status) {
                 SAnime.ONGOING.toLong() -> stringResource(MR.strings.ongoing)
@@ -831,7 +831,7 @@ private fun AnimeContentInfo(
         if (scoreText != null) {
             Spacer(modifier = Modifier.width(4.dp))
             InfoChip(
-                icon = Icons.Default.Star,
+                icon = MaterialSymbols.Rounded.Star,
                 text = scoreText,
                 iconTint = Color(0xFFFFD700), // Gold
             )
@@ -844,11 +844,11 @@ private fun AnimeContentInfo(
         InfoChip(
             onClick = source.browseAction(onBrowseSource),
             icon = if (isStubSource) {
-                Icons.Filled.Warning
+                MaterialSymbols.RoundedFilled.Warning
             } else if (sourceName.contains("Local")) {
-                Icons.Outlined.DoneAll
+                MaterialSymbols.Rounded.DoneAll
             } else {
-                Icons.Outlined.Public
+                MaterialSymbols.Rounded.Public
             },
             text = sourceName,
             iconTint = if (isStubSource) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
@@ -877,7 +877,7 @@ private fun MergedSourcesInfo(
     mergedSources.forEach { source ->
         Spacer(modifier = Modifier.width(4.dp))
         InfoChip(
-            icon = Icons.Outlined.Language,
+            icon = MaterialSymbols.Rounded.Public,
             text = source.getNameForAnimeInfo(),
             onClick = source.browseAction(onBrowseSource),
         )
