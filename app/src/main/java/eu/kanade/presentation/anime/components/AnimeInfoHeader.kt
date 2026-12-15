@@ -83,11 +83,10 @@ import eu.kanade.tachiyomi.data.track.AnimeTracker
 import eu.kanade.tachiyomi.source.CatalogueSource
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.getNameForAnimeInfo
-import exh.source.MERGED_SOURCE_ID
-import tachiyomi.domain.source.model.StubSource
 import eu.kanade.tachiyomi.source.model.SAnime
 import eu.kanade.tachiyomi.ui.anime.track.TrackItem
 import eu.kanade.tachiyomi.util.system.copyToClipboard
+import exh.source.MERGED_SOURCE_ID
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import mihon.icons.materialsymbols.MaterialSymbols
@@ -110,6 +109,7 @@ import mihon.icons.materialsymbols.roundedfilled.Warning
 import tachiyomi.domain.anime.model.Anime
 import tachiyomi.domain.anime.model.asAnimeBackground
 import tachiyomi.domain.anime.model.asAnimeCover
+import tachiyomi.domain.source.model.StubSource
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.TextButton
 import tachiyomi.presentation.core.components.material.padding

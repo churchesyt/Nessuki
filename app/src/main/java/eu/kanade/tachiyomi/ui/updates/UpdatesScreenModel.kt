@@ -373,38 +373,38 @@ class UpdatesScreenModel(
         if (items.isEmpty()) return
         screenModelScope.launch {
             when (action) {
-                EpisodeDownloadAction.START -> {
+                EpisodeDownloadAction.Start -> {
                     downloadEpisodes(items)
                     if (items.any { it.downloadStateProvider() == Download.State.ERROR }) {
                         downloadManager.startDownloads()
                     }
                 }
-                EpisodeDownloadAction.START_NOW -> {
+                EpisodeDownloadAction.StartNow -> {
                     val episodeId = items.singleOrNull()?.update?.episodeId ?: return@launch
                     startDownloadingNow(episodeId)
                 }
-                EpisodeDownloadAction.CANCEL -> {
+                EpisodeDownloadAction.Cancel -> {
                     val episodeId = items.singleOrNull()?.update?.episodeId ?: return@launch
                     cancelDownload(episodeId)
                 }
-                EpisodeDownloadAction.DELETE -> {
+                EpisodeDownloadAction.Delete -> {
                     deleteEpisodes(items)
                 }
                 // ANZ -->
                 is EpisodeDownloadAction.CheckEmptyFolder,
-                EpisodeDownloadAction.DELETE_EMPTY_FOLDER,
-                EpisodeDownloadAction.CREATE_FOLDER -> {
+                EpisodeDownloadAction.DeleteEmptyFolder,
+                EpisodeDownloadAction.CreateFolder -> {
                     val update = items.singleOrNull()?.update ?: return@launch
                     val anime = getAnime.await(update.animeId) ?: return@launch
                     val episode = getEpisode.await(update.episodeId) ?: return@launch
                     when (action) {
                         is EpisodeDownloadAction.CheckEmptyFolder -> action.respond(downloadManager.hasEmptyFolder(anime, episode))
-                        EpisodeDownloadAction.DELETE_EMPTY_FOLDER -> downloadManager.deleteEmptyFolder(anime, episode)
+                        EpisodeDownloadAction.DeleteEmptyFolder -> downloadManager.deleteEmptyFolder(anime, episode)
                         else -> downloadManager.prepareFolder(anime, episode)
                     }
                 }
                 // ANZ <--
-                EpisodeDownloadAction.SHOW_QUALITIES -> {
+                EpisodeDownloadAction.ShowQualities -> {
                     val update = items.singleOrNull()?.update ?: return@launch
                     showQualitiesDialog(update)
                 }

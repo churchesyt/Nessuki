@@ -46,13 +46,13 @@ import java.math.RoundingMode
 
 // ANZ -->
 sealed interface EpisodeDownloadAction {
-    data object START : EpisodeDownloadAction
-    data object START_NOW : EpisodeDownloadAction
-    data object CANCEL : EpisodeDownloadAction
-    data object DELETE : EpisodeDownloadAction
-    data object SHOW_QUALITIES : EpisodeDownloadAction
-    data object CREATE_FOLDER : EpisodeDownloadAction
-    data object DELETE_EMPTY_FOLDER : EpisodeDownloadAction
+    data object Start : EpisodeDownloadAction
+    data object StartNow : EpisodeDownloadAction
+    data object Cancel : EpisodeDownloadAction
+    data object Delete : EpisodeDownloadAction
+    data object ShowQualities : EpisodeDownloadAction
+    data object CreateFolder : EpisodeDownloadAction
+    data object DeleteEmptyFolder : EpisodeDownloadAction
     class CheckEmptyFolder(val respond: (Boolean) -> Unit) : EpisodeDownloadAction
 }
 // ANZ <--
@@ -113,7 +113,7 @@ private fun NotDownloadedIndicator(
                 hapticFeedback = LocalHapticFeedback.current,
                 onLongClick = { showActions = true },
                 // ANZ <--
-                onClick = { onClick(EpisodeDownloadAction.START) },
+                onClick = { onClick(EpisodeDownloadAction.Start) },
             )
             .secondaryItemAlpha(),
         contentAlignment = Alignment.Center,
@@ -129,14 +129,14 @@ private fun NotDownloadedIndicator(
                     text = { Text(stringResource(AMR.strings.nessuki_quality)) },
                     onClick = {
                         showActions = false
-                        onClick(EpisodeDownloadAction.SHOW_QUALITIES)
+                        onClick(EpisodeDownloadAction.ShowQualities)
                     },
                 )
                 DropdownMenuItem(
                     text = { Text(stringResource(AMR.strings.nessuki_folder)) },
                     onClick = {
                         showActions = false
-                        onClick(EpisodeDownloadAction.CREATE_FOLDER)
+                        onClick(EpisodeDownloadAction.CreateFolder)
                     },
                 )
                 if (emptyFolder) {
@@ -144,7 +144,7 @@ private fun NotDownloadedIndicator(
                         text = { Text(stringResource(MR.strings.action_delete)) },
                         onClick = {
                             showActions = false
-                            onClick(EpisodeDownloadAction.DELETE_EMPTY_FOLDER)
+                            onClick(EpisodeDownloadAction.DeleteEmptyFolder)
                         },
                     )
                 }
@@ -176,7 +176,7 @@ private fun DownloadingIndicator(
             .commonClickable(
                 enabled = enabled,
                 hapticFeedback = LocalHapticFeedback.current,
-                onLongClick = { onClick(EpisodeDownloadAction.CANCEL) },
+                onLongClick = { onClick(EpisodeDownloadAction.Cancel) },
                 onClick = { isMenuExpanded = true },
             ),
         contentAlignment = Alignment.Center,
@@ -230,14 +230,14 @@ private fun DownloadingIndicator(
             DropdownMenuItem(
                 text = { Text(text = stringResource(MR.strings.action_start_downloading_now)) },
                 onClick = {
-                    onClick(EpisodeDownloadAction.START_NOW)
+                    onClick(EpisodeDownloadAction.StartNow)
                     isMenuExpanded = false
                 },
             )
             DropdownMenuItem(
                 text = { Text(text = stringResource(MR.strings.action_cancel)) },
                 onClick = {
-                    onClick(EpisodeDownloadAction.CANCEL)
+                    onClick(EpisodeDownloadAction.Cancel)
                     isMenuExpanded = false
                 },
             )
@@ -293,7 +293,7 @@ private fun DownloadedIndicator(
                 DropdownMenuItem(
                     text = { Text(text = stringResource(MR.strings.action_delete)) },
                     onClick = {
-                        onClick(EpisodeDownloadAction.DELETE)
+                        onClick(EpisodeDownloadAction.Delete)
                         isMenuExpanded = false
                     },
                 )
@@ -328,8 +328,8 @@ private fun ErrorIndicator(
             .commonClickable(
                 enabled = enabled,
                 hapticFeedback = LocalHapticFeedback.current,
-                onLongClick = { onClick(EpisodeDownloadAction.START) },
-                onClick = { onClick(EpisodeDownloadAction.START) },
+                onLongClick = { onClick(EpisodeDownloadAction.Start) },
+                onClick = { onClick(EpisodeDownloadAction.Start) },
             ),
         contentAlignment = Alignment.Center,
     ) {

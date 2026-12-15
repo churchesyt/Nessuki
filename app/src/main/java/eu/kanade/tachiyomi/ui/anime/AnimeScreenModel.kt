@@ -1574,9 +1574,9 @@ class AnimeScreenModel(
             LibraryPreferences.EpisodeSwipeAction.ToggleFillermark -> fillermarkEpisodes(listOf(episode), !episode.fillermark)
             LibraryPreferences.EpisodeSwipeAction.Download -> {
                 val downloadAction: EpisodeDownloadAction = when (currentItem.downloadState) {
-                    Download.State.ERROR, Download.State.NOT_DOWNLOADED, Download.State.PAUSED -> EpisodeDownloadAction.START_NOW
-                    Download.State.QUEUE, Download.State.DOWNLOADING, Download.State.MERGING, Download.State.DECRYPTING, Download.State.FINALIZING -> EpisodeDownloadAction.CANCEL
-                    Download.State.DOWNLOADED -> EpisodeDownloadAction.DELETE
+                    Download.State.ERROR, Download.State.NOT_DOWNLOADED, Download.State.PAUSED -> EpisodeDownloadAction.StartNow
+                    Download.State.QUEUE, Download.State.DOWNLOADING, Download.State.MERGING, Download.State.DECRYPTING, Download.State.FINALIZING -> EpisodeDownloadAction.Cancel
+                    Download.State.DOWNLOADED -> EpisodeDownloadAction.Delete
                 }
                 runEpisodeDownloadActions(items = listOf(currentItem), action = downloadAction)
             }
@@ -1655,29 +1655,29 @@ class AnimeScreenModel(
 
     fun runEpisodeDownloadActions(items: List<EpisodeList.Item>, action: EpisodeDownloadAction) {
         when (action) {
-            EpisodeDownloadAction.START -> {
+            EpisodeDownloadAction.Start -> {
                 startDownload(items.map { it.episode }, false)
                 if (items.any { it.downloadState == Download.State.ERROR }) downloadManager.startDownloads()
             }
-            EpisodeDownloadAction.START_NOW -> startDownload(listOf(items.singleOrNull()?.episode ?: return), true)
-            EpisodeDownloadAction.CANCEL -> cancelDownload(items.singleOrNull()?.id ?: return)
-            EpisodeDownloadAction.DELETE -> deleteEpisodes(items.map { it.episode })
+            EpisodeDownloadAction.StartNow -> startDownload(listOf(items.singleOrNull()?.episode ?: return), true)
+            EpisodeDownloadAction.Cancel -> cancelDownload(items.singleOrNull()?.id ?: return)
+            EpisodeDownloadAction.Delete -> deleteEpisodes(items.map { it.episode })
             // ANZ -->
             is EpisodeDownloadAction.CheckEmptyFolder,
-            EpisodeDownloadAction.DELETE_EMPTY_FOLDER,
-            EpisodeDownloadAction.CREATE_FOLDER -> {
+            EpisodeDownloadAction.DeleteEmptyFolder,
+            EpisodeDownloadAction.CreateFolder -> {
                 val anime = successState?.anime ?: return
                 val episode = items.singleOrNull()?.episode ?: return
                 screenModelScope.launch {
                     when (action) {
                         is EpisodeDownloadAction.CheckEmptyFolder -> action.respond(downloadManager.hasEmptyFolder(anime, episode))
-                        EpisodeDownloadAction.DELETE_EMPTY_FOLDER -> downloadManager.deleteEmptyFolder(anime, episode)
+                        EpisodeDownloadAction.DeleteEmptyFolder -> downloadManager.deleteEmptyFolder(anime, episode)
                         else -> downloadManager.prepareFolder(anime, episode)
                     }
                 }
             }
             // ANZ <--
-            EpisodeDownloadAction.SHOW_QUALITIES -> showQualitiesDialog(items.singleOrNull()?.episode ?: return)
+            EpisodeDownloadAction.ShowQualities -> showQualitiesDialog(items.singleOrNull()?.episode ?: return)
         }
     }
 

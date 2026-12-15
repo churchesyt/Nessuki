@@ -1682,7 +1682,7 @@ private fun SharedAnimeBottomActionMenu(
             onMarkPreviousAsSeenClicked(selected[0].episode)
         }.takeIf { selected.size == 1 },
         onDownloadClicked = {
-            onDownloadEpisode!!(selected.toList(), EpisodeDownloadAction.START)
+            onDownloadEpisode!!(selected.toList(), EpisodeDownloadAction.Start)
         }.takeIf {
             onDownloadEpisode != null && selected.fastAny { it.downloadState != Download.State.DOWNLOADED }
         },

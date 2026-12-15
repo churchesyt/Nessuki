@@ -302,7 +302,7 @@ private fun UpdatesBottomBar(
             onMultiMarkAsSeenClicked(selected, false)
         }.takeIf { selected.fastAny { it.update.seen || it.update.lastSecondSeen > 0L } },
         onDownloadClicked = {
-            onDownloadEpisode(selected, EpisodeDownloadAction.START)
+            onDownloadEpisode(selected, EpisodeDownloadAction.Start)
         }.takeIf {
             selected.fastAny { it.downloadStateProvider() != Download.State.DOWNLOADED }
         },
