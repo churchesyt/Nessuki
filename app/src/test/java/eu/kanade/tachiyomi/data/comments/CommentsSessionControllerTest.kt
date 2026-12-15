@@ -124,6 +124,7 @@ class CommentsSessionControllerTest {
         }
 
         val api = mockk<DantotsuCommentsApi>()
+        every { api.isConfigured } returns true
         val mediaResolver = mockk<CommentMediaResolver>(relaxed = true)
         val imageUploader = CommentImageUploader(context, uploadNetworkHelper, json, prefs)
         val klipy = mockk<KlipyGifClient>(relaxed = true)
@@ -169,6 +170,20 @@ class CommentsSessionControllerTest {
             currentEpisode = 5,
         )
         advanceUntilIdle()
+    }
+
+    @Test
+    fun `missing app key blocks cached sessions and manual account exchange`() = runTest {
+        val h = createHarness(this)
+        every { h.api.isConfigured } returns false
+        openSession(h)
+        h.controller.syncAnilistAuth()
+        advanceUntilIdle()
+        assertEquals(CommentAuthStep.NOT_CONFIGURED, h.controller.state.value.authStep)
+        io.mockk.coVerify(exactly = 0) {
+            h.api.getCurrentUser(any())
+            h.api.authenticate(any())
+        }
     }
 
     @Test

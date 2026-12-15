@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.data.comments
 
 import android.net.Uri
 import androidx.compose.runtime.Immutable
+import dev.icerock.moko.resources.StringResource
 import eu.kanade.tachiyomi.data.comments.model.CommentAttachment
 import eu.kanade.tachiyomi.data.comments.model.CommentEpisodeOption
 import eu.kanade.tachiyomi.data.comments.model.CommentFilterState
@@ -25,11 +26,16 @@ import kotlinx.coroutines.launch
 import logcat.LogPriority
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.anime.model.Anime
+import tachiyomi.i18n.ank.AMR
 import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicLong
 
 enum class CommentAuthStep {
+    // ANZ -->
+    NOT_CONFIGURED,
+
+    // ANZ <--
     CHECKING,
     NEEDS_ANILIST_LOGIN,
     READY_TO_EXCHANGE,
@@ -42,7 +48,7 @@ enum class CommentAuthStep {
 data class CommentsUiState(
     val isOpen: Boolean = false,
     val authStep: CommentAuthStep = CommentAuthStep.CHECKING,
-    val authError: String? = null,
+    val authError: StringResource? = null,
     val currentUser: DantotsuUser? = null,
     val resolvedMedia: ResolvedCommentMedia? = null,
     val isResolvingMedia: Boolean = false,
@@ -175,6 +181,12 @@ class CommentsSessionController(
     }
 
     fun syncAnilistAuth() {
+        // ANZ -->
+        if (!api.isConfigured) {
+            _state.update { it.copy(authStep = CommentAuthStep.NOT_CONFIGURED, authError = null) }
+            return
+        }
+        // ANZ <--
         val anilistToken = feedLoader.loadAnilistAccessToken()
         if (anilistToken.isNullOrBlank()) {
             _state.update { it.copy(authStep = CommentAuthStep.NEEDS_ANILIST_LOGIN, authError = null) }
@@ -189,11 +201,14 @@ class CommentsSessionController(
             }.onSuccess { user ->
                 applyAuthenticatedUser(user)
             }.onFailure { err ->
-                logcat(LogPriority.ERROR, err)
                 _state.update {
                     it.copy(
                         authStep = CommentAuthStep.READY_TO_EXCHANGE,
-                        authError = err.message ?: "Failed to connect to comment server.",
+                        authError = if (err is DantotsuUnauthorizedException) {
+                            AMR.strings.nessuki_comments_rejected
+                        } else {
+                            AMR.strings.nessuki_comments_retry
+                        },
                     )
                 }
             }
@@ -731,6 +746,12 @@ class CommentsSessionController(
     }
 
     private fun evaluateSessionAndLoad() {
+        // ANZ -->
+        if (!api.isConfigured) {
+            _state.update { it.copy(authStep = CommentAuthStep.NOT_CONFIGURED, authError = null) }
+            return
+        }
+        // ANZ <--
         val cachedToken = prefs.authToken().get()
         val cachedUser = prefs.loadCachedUser()
         if (cachedToken.isNotBlank() && cachedUser != null) {
@@ -919,7 +940,7 @@ class CommentsSessionController(
                     isLoadingFeed = false,
                     isLoadingMore = false,
                     authStep = CommentAuthStep.READY_TO_EXCHANGE,
-                    authError = "Session expired. Reconnecting…",
+                    authError = AMR.strings.nessuki_comments_expired,
                 )
             }
             syncAnilistAuth()

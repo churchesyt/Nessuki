@@ -42,6 +42,10 @@ class DantotsuCommentsApi(
     networkHelper: NetworkHelper,
     json: Json,
 ) {
+    // ANZ -->
+    val isConfigured: Boolean get() = APP_AUTH_KEY.isNotBlank()
+    // ANZ <--
+
     private val commentJson = Json(json) {
         ignoreUnknownKeys = true
         explicitNulls = false
@@ -64,6 +68,9 @@ class DantotsuCommentsApi(
     private var rateLimitedUntilMs: Long = 0L
 
     suspend fun authenticate(anilistToken: String): DantotsuAuthResponse = withIOContext {
+        // ANZ -->
+        check(isConfigured) { "Dantotsu application key missing" }
+        // ANZ <--
         val body = FormBody.Builder()
             .add("token", anilistToken)
             .build()
@@ -263,8 +270,10 @@ class DantotsuCommentsApi(
 
     companion object {
         private const val BASE_URL = "https://api.dantotsu.app"
+
         // ANZ -->
         private const val APP_AUTH_KEY = eu.kanade.tachiyomi.BuildConfig.NESSUKI_COMMENTS_APP_AUTH_KEY
+
         // ANZ <--
         private const val TIMEOUT_SECONDS = 25L
         private const val MIN_REQUEST_GAP_MS = 175L

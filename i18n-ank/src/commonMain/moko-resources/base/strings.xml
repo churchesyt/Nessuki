@@ -333,4 +333,16 @@
     <string name="ext_content_warning_mixed_description">Sources from this extension might contain both safe and 18+ content.</string>
     <string name="ext_content_warning_nsfw_description">Sources from this extension are primarily focused on 18+ content.</string>
     <string name="pref_filter_update_categories_details">Updates in excluded categories will not be shown even if they are also in any included categories.</string>
+    <!-- ANZ -->
+    <string name="nessuki_comments_rejected">Dantotsu rejected the app or AniList authorization.</string>
+    <string name="nessuki_comments_retry">Could not connect to Dantotsu. Please try again.</string>
+    <string name="nessuki_comments_expired">Session expired. Reconnecting…</string>
+    <string name="nessuki_comments_unavailable">Comments unavailable</string>
+    <string name="nessuki_comments_configuration">This Nessuki build has no Dantotsu application key. Signing in to AniList again will not enable comments.</string>
+    <string name="nessuki_checking">Checking…</string>
+    <string name="nessuki_debug_info">Copy debug information</string>
+    <string name="nessuki_releases">Releases and APKs</string>
+    <string name="nessuki_changes">Recent changes</string>
+    <string name="nessuki_issues">Report an issue</string>
+    <!-- ANZ -->
 </resources>

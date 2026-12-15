@@ -143,6 +143,8 @@ import mihon.icons.materialsymbols.rounded.Image
 import mihon.icons.materialsymbols.rounded.Refresh
 import mihon.icons.materialsymbols.rounded.Search
 import mihon.icons.materialsymbols.rounded.Tune
+import tachiyomi.i18n.ank.AMR
+import tachiyomi.presentation.core.i18n.stringResource
 
 private const val INITIAL_SHEET_FRACTION = 0.72f
 private const val EXPANDED_SHEET_FRACTION = 0.95f
@@ -852,17 +854,25 @@ private fun CommentsSheetBody(
                     },
             ) {
                 when (uiState.authStep) {
+                    // ANZ -->
+                    CommentAuthStep.NOT_CONFIGURED -> StatusPlaceholder(
+                        title = stringResource(AMR.strings.nessuki_comments_unavailable),
+                        subtitle = stringResource(AMR.strings.nessuki_comments_configuration),
+                        actionLabel = null,
+                        onAction = null,
+                    )
+                    // ANZ <--
                     CommentAuthStep.CHECKING -> CommentFeedSkeleton(modifier = Modifier.padding(top = 12.dp))
                     CommentAuthStep.NEEDS_ANILIST_LOGIN -> CommentAnilistAuthCard(
                         isChecking = false,
                         hasAnilistToken = false,
-                        errorMessage = uiState.authError,
+                        errorMessage = uiState.authError?.let { stringResource(it) },
                         onLoginOrConnect = actions.onAnilistLogin,
                     )
                     CommentAuthStep.READY_TO_EXCHANGE -> CommentAnilistAuthCard(
                         isChecking = false,
                         hasAnilistToken = hasAnilistAccount,
-                        errorMessage = uiState.authError,
+                        errorMessage = uiState.authError?.let { stringResource(it) },
                         onLoginOrConnect = actions.onSyncAuth,
                     )
                     CommentAuthStep.NEEDS_RULES_ACCEPTANCE -> CommentRulesGateCard(
