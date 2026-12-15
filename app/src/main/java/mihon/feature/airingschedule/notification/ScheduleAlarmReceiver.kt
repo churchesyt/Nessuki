@@ -132,7 +132,9 @@ class ScheduleAlarmReceiver : BroadcastReceiver() {
 
         runCatching {
             context.notify(notificationId, Notifications.CHANNEL_AIRING_SCHEDULE) {
-                setSmallIcon(R.drawable.ic_splash_logo)
+                // ANZ -->
+                setSmallIcon(R.drawable.ic_notification_nessuki)
+                // ANZ <--
                 setContentTitle(title)
                 setContentText(contentText)
                 setStyle(NotificationCompat.BigTextStyle().bigText(contentText))

@@ -27,7 +27,9 @@ class ExtensionInstallService : Service() {
 
     override fun onCreate() {
         val notification = notificationBuilder(Notifications.CHANNEL_EXTENSIONS_UPDATE) {
-            setSmallIcon(R.drawable.ic_splash_logo)
+            // ANZ -->
+            setSmallIcon(R.drawable.ic_notification_nessuki)
+            // ANZ <--
             setAutoCancel(false)
             setOngoing(true)
             setShowWhen(false)

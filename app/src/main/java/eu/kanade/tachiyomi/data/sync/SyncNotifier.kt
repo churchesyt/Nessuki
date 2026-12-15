@@ -23,7 +23,9 @@ class SyncNotifier(private val context: Context) {
         Notifications.CHANNEL_BACKUP_RESTORE_PROGRESS,
     ) {
         setLargeIcon(BitmapFactory.decodeResource(context.resources, R.mipmap.ic_launcher))
-        setSmallIcon(R.drawable.ic_splash_logo)
+        // ANZ -->
+        setSmallIcon(R.drawable.ic_notification_nessuki)
+        // ANZ <--
         setAutoCancel(false)
         setOngoing(true)
         setOnlyAlertOnce(true)
@@ -33,7 +35,9 @@ class SyncNotifier(private val context: Context) {
         Notifications.CHANNEL_BACKUP_RESTORE_COMPLETE,
     ) {
         setLargeIcon(BitmapFactory.decodeResource(context.resources, R.mipmap.ic_launcher))
-        setSmallIcon(R.drawable.ic_splash_logo)
+        // ANZ -->
+        setSmallIcon(R.drawable.ic_notification_nessuki)
+        // ANZ <--
         setAutoCancel(false)
     }
 

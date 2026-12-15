@@ -1,0 +1,20 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="86"
+    android:viewportHeight="86">
+    <!-- Center the monochrome logo without the splash screen padding. -->
+    <group
+        android:translateX="-13"
+        android:translateY="-9.5">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M29,77 L29,36 Q29,30 35,30 L41,30 L67,57 L67,46 L79,46 L79,72 Q79,78 73,78 L67,78 L41,51 L41,77 Z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M48,65 L61,73 L48,81 Z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M72,24 Q73,34 83,35 Q73,36 72,46 Q71,36 61,35 Q71,34 72,24 Z" />
+    </group>
+</vector>
