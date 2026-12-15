@@ -19,6 +19,7 @@ import eu.kanade.presentation.components.SearchToolbar
 import eu.kanade.presentation.components.reindexDownloads
 import kotlinx.collections.immutable.persistentListOf
 import mihon.icons.custommaterialsymbols.CustomMaterialSymbols
+import mihon.icons.custommaterialsymbols.rounded.FolderReindex
 import mihon.icons.custommaterialsymbols.rounded.LabelRefresh
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.FilterList
@@ -140,6 +141,7 @@ private fun LibraryRegularToolbar(
                     AppBar.OverflowAction(
                         title = stringResource(MR.strings.pref_invalidate_download_cache),
                         onClick = { context.reindexDownloads() },
+                        icon = CustomMaterialSymbols.Rounded.FolderReindex,
                     ),
                     // ANZ <--
                     AppBar.OverflowAction(
