@@ -34,6 +34,7 @@ import mihon.domain.extensionrepo.repository.ExtensionRepoRepository
 import mihon.domain.extensionrepo.service.ExtensionRepoService
 import tachiyomi.data.anime.AnimeMergeRepositoryImpl
 import tachiyomi.data.anime.AnimeRepositoryImpl
+import tachiyomi.data.anime.EpisodeSubtitleStore
 import tachiyomi.data.category.CategoryRepositoryImpl
 import tachiyomi.data.custombutton.CustomButtonRepositoryImpl
 import tachiyomi.data.episode.EpisodeRepositoryImpl
@@ -139,7 +140,12 @@ class DomainModule : InjektModule {
         addFactory { HideCategory(get()) }
         // KMK <--
 
-        addSingletonFactory<AnimeRepository> { AnimeRepositoryImpl(get()) }
+        // ANZ -->
+        addSingletonFactory<EpisodeSubtitleStore> {
+            EpisodeSubtitleStore(get<android.app.Application>().noBackupFilesDir.resolve("episode-subtitles"))
+        }
+        addSingletonFactory<AnimeRepository> { AnimeRepositoryImpl(get(), get()) }
+        // ANZ <--
         addSingletonFactory<AnimeMergeRepository> { AnimeMergeRepositoryImpl(get()) }
         addFactory { GetDuplicateLibraryAnime(get()) }
         addFactory { GetFavorites(get()) }

@@ -54,6 +54,7 @@ import eu.kanade.tachiyomi.animesource.model.SerializableHoster.Companion.toHost
 import eu.kanade.tachiyomi.animesource.model.ThumbnailInfo
 import eu.kanade.tachiyomi.animesource.model.TileInfo
 import eu.kanade.tachiyomi.animesource.model.TimeStamp
+import eu.kanade.tachiyomi.animesource.model.Track
 import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
 import eu.kanade.tachiyomi.data.database.models.Episode
@@ -135,6 +136,7 @@ import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.core.common.util.lang.launchNonCancellable
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.core.common.util.system.logcat
+import tachiyomi.data.anime.EpisodeSubtitleStore
 import tachiyomi.domain.anime.interactor.GetAnime
 import tachiyomi.domain.anime.interactor.GetCustomAnimeInfo
 import tachiyomi.domain.anime.model.Anime
@@ -155,6 +157,7 @@ import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.domain.storage.service.StorageManager
 import tachiyomi.domain.track.interactor.GetTracks
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.ank.AMR
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import java.io.File
@@ -675,6 +678,13 @@ class PlayerViewModel @JvmOverloads constructor(
         return fontFiles.distinct()
     }
 
+    // ANZ -->
+    fun restoreIntroLength() {
+        if (anime == null || !mpv.isInitialized || isMpvClosed.get()) return
+        mpv.setPropertyInt("user-data/current-anime/intro-length", getAnimeSkipIntroLength())
+    }
+    // ANZ <--
+
     private fun setCustomButtons(buttons: List<CustomButton>) {
         _customButtons.update { _ -> buttons.toPersistentList() }
         buttons.firstOrNull { it.isFavorite }?.let {
@@ -810,6 +820,18 @@ class PlayerViewModel @JvmOverloads constructor(
     /**
      * Called when embedded tracks are first loaded
      */
+    // ANZ -->
+    private val subtitleStore: EpisodeSubtitleStore by lazy { Injekt.get() }
+
+    private fun savedSubtitleTracks(): List<Track> {
+        val episodeId = currentEpisode.value?.id ?: return emptyList()
+        val animeId = anime?.id ?: return emptyList()
+        return subtitleStore.tracks(animeId, episodeId).map {
+            Track(it.absolutePath, it.name.substringAfter('-'))
+        }
+    }
+    // ANZ <--
+
     private fun onTracksLoaded(tracks: List<TrackNode>) {
         // ANK -->
         // Drop whatever selection mpv carried over from the previous file before choosing this
@@ -827,18 +849,24 @@ class PlayerViewModel @JvmOverloads constructor(
         // ANK <--
         val embeddedSubs = tracks.filter { it.isSubtitle }
         val embeddedAudio = tracks.filter { it.isAudio }
-        val externalSubs = currentVideo.value?.subtitleTracks.orEmpty().distinctBy { it.url }
+        // ANZ -->
+        val savedSubs = savedSubtitleTracks()
+        val externalSubs = (savedSubs + currentVideo.value?.subtitleTracks.orEmpty()).distinctBy { it.url }
             .mapIndexed { idx, track -> VideoTrack.External(track, idx) }
+        // ANZ <--
         val externalAudio = currentVideo.value?.audioTracks.orEmpty().distinctBy { it.url }
             .mapIndexed { idx, track -> VideoTrack.External(track, idx) }
 
         _externalSubtitleTracks.update { _ -> externalSubs }
         _externalAudioTracks.update { _ -> externalAudio }
 
-        val preferredSubtitle = trackSelect.getPreferredTrackIndex(
-            tracks = embeddedSubs.map { VideoTrack.Internal(it) } + externalSubs,
-            subtitle = true,
-        )
+        // ANZ -->
+        val preferredSubtitle = externalSubs.firstOrNull()?.takeIf { savedSubs.isNotEmpty() }
+            ?: trackSelect.getPreferredTrackIndex(
+                tracks = embeddedSubs.map { VideoTrack.Internal(it) } + externalSubs,
+                subtitle = true,
+            )
+        // ANZ <--
         // ANZ -->
         val currentSid = mpv.getPropertyInt("sid")
         val currentSecondarySid = mpv.getPropertyInt("secondary-sid")
@@ -897,18 +925,29 @@ class PlayerViewModel @JvmOverloads constructor(
         }
     }
 
-    fun addSubtitle(uri: Uri) {
-        val url = uri.toString()
-        val isContentUri = url.startsWith("content://")
-        val path = (if (isContentUri) uri.openContentFd(context.applicationContext) else url)
-            ?: return
-        val name = if (isContentUri) uri.getFileName(context.applicationContext) else null
-        if (name == null) {
-            mpv.command("sub-add", path, "cached")
-        } else {
-            mpv.command("sub-add", path, "cached", name)
+    // ANZ -->
+    fun addSubtitle(uri: Uri) = addSubtitle(uri, null)
+
+    fun addSubtitle(uri: Uri, label: String?) {
+        val animeId = anime?.id ?: return
+        val episode = currentEpisode.value ?: return
+        val episodeId = episode.id ?: return
+        viewModelScope.launchIO {
+            try {
+                val name = label ?: runCatching { uri.getFileName(context) }.getOrNull()
+                    ?: uri.lastPathSegment.orEmpty()
+                val file = requireNotNull(context.contentResolver.openInputStream(uri)).use {
+                    subtitleStore.save(animeId, episodeId, name, it)
+                }
+                if (currentEpisode.value?.id != episodeId || anime?.id != animeId || isMpvClosed.get()) return@launchIO
+                mpv.command("sub-add", file.absolutePath, "cached", name)
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                eventChannel.send(Event.ShowToast(AMR.strings.nessuki_subtitle_import_error))
+            }
         }
     }
+    // ANZ <--
 
     fun selectSub(track: VideoTrack) {
         when (track) {
@@ -1191,6 +1230,22 @@ class PlayerViewModel @JvmOverloads constructor(
         _dismissSheet.update { _ -> false }
     }
 
+    // ANZ -->
+    private var resumeAfterScreenshot = false
+
+    fun openScreenshot(wasPaused: Boolean) {
+        resumeAfterScreenshot = !wasPaused
+        pause()
+        showSheet(Sheets.Screenshot)
+    }
+
+    fun dismissScreenshot() {
+        showSheet(Sheets.None)
+        if (resumeAfterScreenshot) unpause()
+        resumeAfterScreenshot = false
+    }
+    // ANZ <--
+
     fun showSheet(sheet: Sheets) {
         sheetShown.update { sheet }
         if (sheet == Sheets.None) {
@@ -1399,10 +1454,15 @@ class PlayerViewModel @JvmOverloads constructor(
             }
             "launch_int_picker" -> {
                 val (title, nameFormat, start, stop, step, pickerProperty) = data.split("|")
-                val defaultValue = mpv.getPropertyInt(pickerProperty)
+                // ANZ -->
+                val defaultValue = if (pickerProperty == "user-data/current-anime/intro-length") {
+                    getAnimeSkipIntroLength()
+                } else {
                     // ANK -->
-                    ?: return
-                // ANK <--
+                    mpv.getPropertyInt(pickerProperty) ?: return
+                    // ANK <--
+                }
+                // ANZ <--
                 showDialog(
                     Dialogs.IntegerPicker(
                         defaultValue = defaultValue,
@@ -3323,16 +3383,13 @@ class PlayerViewModel @JvmOverloads constructor(
         val anime = anime ?: return
         // ANZ -->
         if (skipIntroLength !in 0L..255L) return
-        // ANZ <--
-        if (skipIntroLength == getAnimeSkipIntroLength().toLong()) return
-        viewModelScope.launchIO {
+        viewModelScope.launchNonCancellable {
             setAnimeViewerFlags.awaitSetSkipIntroLength(anime.id, skipIntroLength)
-            // ANZ -->
             // Re-attach the edit overlay, otherwise this refresh reverts the title to the original.
             val refreshed = getAnimeWithEdits(anime.id)
             _currentAnime.update { if (it?.id == anime.id) refreshed ?: it else it }
-            // ANZ <--
         }
+        // ANZ <--
     }
 
     /**

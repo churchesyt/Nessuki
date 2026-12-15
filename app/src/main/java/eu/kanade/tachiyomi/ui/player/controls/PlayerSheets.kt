@@ -136,7 +136,7 @@ fun PlayerSheets(
                     dismiss = { open.value = false },
                 ) { file, label ->
                     if (viewModel.currentEpisode.value === active) {
-                        viewModel.mpv.command("sub-add", file.absolutePath, "select", label)
+                        viewModel.addSubtitle(android.net.Uri.fromFile(file), label)
                         open.value = false
                         onDismissRequest()
                     }

@@ -18,6 +18,9 @@ import java.time.ZoneId
 
 class AnimeRepositoryImpl(
     private val handler: DatabaseHandler,
+    // ANZ -->
+    private val subtitles: EpisodeSubtitleStore,
+    // ANZ <--
 ) : AnimeRepository {
 
     override suspend fun getAnimeById(id: Long): Anime {
@@ -204,6 +207,9 @@ class AnimeRepositoryImpl(
                 )
             }
         }
+        // ANZ -->
+        animeUpdates.filter { it.favorite == false }.forEach { subtitles.remove(it.id) }
+        // ANZ <--
     }
 
     // SY -->

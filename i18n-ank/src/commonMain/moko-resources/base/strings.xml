@@ -345,4 +345,5 @@
     <string name="nessuki_changes">Recent changes</string>
     <string name="nessuki_issues">Report an issue</string>
     <!-- ANZ -->
+    <string name="nessuki_subtitle_import_error">Could not import subtitles. Choose a readable, non-empty file up to 32 MB.</string>
 </resources>

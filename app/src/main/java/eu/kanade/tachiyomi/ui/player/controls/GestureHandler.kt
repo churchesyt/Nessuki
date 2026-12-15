@@ -51,7 +51,6 @@ import eu.kanade.tachiyomi.ui.player.LongPressAction
 import eu.kanade.tachiyomi.ui.player.PausedLongPressAction
 import eu.kanade.tachiyomi.ui.player.PlayerUpdates
 import eu.kanade.tachiyomi.ui.player.PlayerViewModel
-import eu.kanade.tachiyomi.ui.player.Sheets
 import eu.kanade.tachiyomi.ui.player.settings.AudioPreferences
 import eu.kanade.tachiyomi.ui.player.settings.GesturePreferences
 import eu.kanade.tachiyomi.ui.player.settings.PlayerPreferences
@@ -314,7 +313,9 @@ fun GestureHandler(
                                         PausedLongPressAction.Screenshot -> {
                                             isLongPressActive = true
                                             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                            viewModel.sheetShown.update { Sheets.Screenshot }
+                                            // ANZ -->
+                                            viewModel.openScreenshot(wasPaused = isPaused)
+                                            // ANZ <--
                                         }
                                         PausedLongPressAction.Play2x -> {
                                             isLongPressActive = true
@@ -332,7 +333,9 @@ fun GestureHandler(
                                         LongPressAction.Screenshot -> {
                                             isLongPressActive = true
                                             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                            viewModel.sheetShown.update { Sheets.Screenshot }
+                                            // ANZ -->
+                                            viewModel.openScreenshot(wasPaused = isPaused)
+                                            // ANZ <--
                                         }
                                         LongPressAction.None -> {}
                                     }

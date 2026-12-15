@@ -1697,6 +1697,7 @@ class PlayerActivity : BaseActivity() {
 
         // ANZ -->
         viewModel.onFileLoadedHandoffCleanup()
+        viewModel.restoreIntroLength()
         // ANZ <--
         setMpvOptions()
         setMpvMediaTitle()

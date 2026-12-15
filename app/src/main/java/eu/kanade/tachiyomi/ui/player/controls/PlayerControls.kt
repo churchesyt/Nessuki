@@ -66,6 +66,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.constraintlayout.compose.ConstraintLayout
 import androidx.constraintlayout.compose.Dimension
+import eu.kanade.domain.anime.interactor.effectiveIntroLength
 import eu.kanade.presentation.theme.playerRippleConfiguration
 import eu.kanade.tachiyomi.ui.player.CastManager
 import eu.kanade.tachiyomi.ui.player.Dialogs
@@ -440,8 +441,18 @@ fun PlayerControls(
                     (videoTimerWidth - durationInkWidthPx.toDp()) / 2
                 }.coerceAtLeast(0.dp)
                 val skipIntroButton by viewModel.skipIntroText.collectAsState()
-                val customButtonTitle by viewModel.primaryButtonTitle.collectAsState()
-                val actionButton = customButton
+                val scriptTitle by viewModel.primaryButtonTitle.collectAsState()
+                val introAnime by viewModel.currentAnime.collectAsState()
+                val defaultIntro by gesturePreferences.defaultIntroLength().collectAsState()
+                val introButton = remember(customButtons) {
+                    customButtons.firstOrNull {
+                        it.isFavorite && "user-data/current-anime/intro-length" in it.content &&
+                            "aniyomi.right_seek_by" in it.content
+                    }
+                }
+                val length = introAnime?.effectiveIntroLength(defaultIntro) ?: defaultIntro
+                val actionButton = if (introButton != null) introButton.takeIf { length > 0 } else customButton
+                val customButtonTitle = if (introButton != null) "+$length s" else scriptTitle
 
                 AnimatedVisibility(
                     visible = (controlsShown || seekBarShown) &&
@@ -475,7 +486,10 @@ fun PlayerControls(
                     } else if (actionButton != null && customButtonTitle.isNotEmpty()) {
                         FilledControlsButton(
                             text = customButtonTitle,
-                            onClick = { actionButton.execute(viewModel.mpv) },
+                            onClick = {
+                                if (introButton != null) viewModel.restoreIntroLength()
+                                actionButton.execute(viewModel.mpv)
+                            },
                             onLongClick = { actionButton.executeLongPress(viewModel.mpv) },
                         )
                     }
@@ -813,10 +827,9 @@ fun PlayerControls(
             onShare = { viewModel.shareImage(it, viewModel.pos.value?.toInt()) },
             onSave = { viewModel.saveImage(it, viewModel.pos.value?.toInt()) },
             takeScreenshot = viewModel::takeScreenshot,
-            onDismissScreenshot = {
-                viewModel.showSheet(Sheets.None)
-                viewModel.unpause()
-            },
+            // ANZ -->
+            onDismissScreenshot = viewModel::dismissScreenshot,
+            // ANZ <--
             onOpenPanel = viewModel::showPanel,
             onDismissRequest = { viewModel.showSheet(Sheets.None) },
             dismissSheet = dismissSheet,
