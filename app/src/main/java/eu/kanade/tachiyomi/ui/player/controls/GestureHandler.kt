@@ -305,16 +305,22 @@ fun GestureHandler(
                         if (!areControlsLocked) {
                             longPressJob?.cancel()
                             longPressJob = scope.launch {
-                                delay(viewConfiguration.longPressTimeoutMillis)
+                                // ANZ -->
+                                val elapsed = android.os.SystemClock.uptimeMillis() - down.uptimeMillis
+                                val timeout = viewConfiguration.longPressTimeoutMillis
+                                val capture = longPressAction == LongPressAction.Screenshot && !viewModel.isPaused
+                                val threshold = if (capture && timeout == 500L) 320L else timeout
+                                delay((threshold - elapsed).coerceAtLeast(0L))
+                                // ANZ <--
                                 val isPaused = viewModel.paused.value == true
                                 wasPaused = isPaused
                                 if (isPaused) {
                                     when (pausedLongPressAction) {
                                         PausedLongPressAction.Screenshot -> {
                                             isLongPressActive = true
-                                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                             // ANZ -->
                                             viewModel.openScreenshot(wasPaused = isPaused)
+                                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                             // ANZ <--
                                         }
                                         PausedLongPressAction.Play2x -> {
@@ -332,9 +338,9 @@ fun GestureHandler(
                                         }
                                         LongPressAction.Screenshot -> {
                                             isLongPressActive = true
-                                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                             // ANZ -->
                                             viewModel.openScreenshot(wasPaused = isPaused)
+                                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                             // ANZ <--
                                         }
                                         LongPressAction.None -> {}

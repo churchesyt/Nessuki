@@ -85,6 +85,7 @@ class MpvConfig(
     }
 
     // ANK -->
+
     /**
      * Suspends until any in-flight copy has finished, so mpv never initializes against a
      * directory tree that is still being deleted and rewritten.
@@ -126,12 +127,16 @@ class MpvConfig(
         setupCustomButtons(buttons)
 
         // Copy over the bridge file
-        val luaFile = scriptsDir.createFile("aniyomi.lua") ?: return
-        context.assets.open("aniyomi.lua").use { inputStream ->
-            luaFile.openOutputStream().use { outputStream ->
-                inputStream.copyTo(outputStream)
+        // ANZ -->
+        for (name in listOf("aniyomi.lua", "nessuki_av1.lua")) {
+            val luaFile = scriptsDir.createFile(name) ?: continue
+            context.assets.open(name).use { inputStream ->
+                luaFile.openOutputStream().use { outputStream ->
+                    inputStream.copyTo(outputStream)
+                }
             }
         }
+        // ANZ <--
     }
 
     fun setupCustomButtons(buttons: List<CustomButton>) {

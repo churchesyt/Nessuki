@@ -61,7 +61,25 @@ fun applyDebandSetting(mpv: MPV?, setting: DebandSettings, value: Int) {
 }
 // ANZ <--
 
-fun buildVFChain(decoderPreferences: DecoderPreferences, bypassCpuDeband: Boolean = false): String {
+// ANZ -->
+internal fun isHighRateVideo(fps: Double, width: Int, height: Int): Boolean =
+    fps.isFinite() && fps >= 47.0 && maxOf(width, height) >= 1800 && minOf(width, height) >= 720
+
+internal fun MPV.isHighRateVideo(): Boolean {
+    val fps = getPropertyDouble("container-fps")?.takeIf { it > 0 }
+        ?: getPropertyDouble("estimated-vf-fps") ?: return false
+    return isHighRateVideo(fps, getPropertyInt("width") ?: 0, getPropertyInt("height") ?: 0)
+}
+// ANZ <--
+
+fun buildVFChain(
+    decoderPreferences: DecoderPreferences,
+    bypassCpuDeband: Boolean = false,
+    highRate: Boolean = false,
+): String {
+    // ANZ -->
+    if (highRate) return ""
+    // ANZ <--
     // ANZ -->
     val filters = mutableListOf<String>()
     if (decoderPreferences.useYUV420P().get()) {
@@ -98,7 +116,7 @@ fun applyTheme(mpv: MPV?, theme: VideoFilterTheme, prefs: DecoderPreferences) {
     mpv?.setPropertyInt("sharpen", theme.sharpen)
 
     // Apply VF chain once
-    mpv?.setPropertyString("vf", buildVFChain(prefs))
+    mpv?.setPropertyString("vf", buildVFChain(prefs, highRate = mpv.isHighRateVideo()))
 
     // Reset deband engine properties
     mpv?.setPropertyBoolean("deband", false)
@@ -187,7 +205,8 @@ fun applyInterpolation(
     val activity = context?.findActivity()
 
     val currentSpeed = mpv?.getPropertyDouble("speed") ?: 1.0
-    val isHighSpeed = currentSpeed > HIGH_SPEED_THRESHOLD
+    val highRate = mpv?.isHighRateVideo() == true
+    val isHighSpeed = currentSpeed > HIGH_SPEED_THRESHOLD || highRate
 
     if (enabled) {
         val fpsLimit = prefs.interpolationFPSLimit().get()
@@ -198,7 +217,7 @@ fun applyInterpolation(
             mpv?.setPropertyString("hwdec", resolveInterpolationHwdec(prefs))
         }
 
-        mpv?.setPropertyString("vf", buildVFChain(prefs, bypassCpuDeband = isHighSpeed))
+        mpv?.setPropertyString("vf", buildVFChain(prefs, bypassCpuDeband = isHighSpeed, highRate = highRate))
         mpv?.setPropertyString("video-sync-max-audio-change", "0.125")
         mpv?.setPropertyString("video-sync-max-video-change", "1")
         mpv?.setPropertyString("tscale", prefs.interpolationMode().get().value)
@@ -219,7 +238,7 @@ fun applyInterpolation(
         if (prefs.tryHWDecoding().get() && mpv?.getPropertyString("hwdec") != "no") {
             mpv?.setPropertyString("hwdec", resolveInterpolationHwdec(prefs))
         }
-        mpv?.setPropertyString("vf", buildVFChain(prefs, bypassCpuDeband = isHighSpeed))
+        mpv?.setPropertyString("vf", buildVFChain(prefs, bypassCpuDeband = isHighSpeed, highRate = highRate))
         mpv?.setPropertyString("interpolation", "no")
         mpv?.setPropertyString("video-sync", "audio")
         mpv?.setPropertyString("video-sync-max-audio-change", "0.125")

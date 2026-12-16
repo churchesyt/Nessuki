@@ -31,6 +31,7 @@ import eu.kanade.tachiyomi.ui.player.controls.components.panels.toColorHexString
 import eu.kanade.tachiyomi.ui.player.settings.AdvancedPlayerPreferences
 import eu.kanade.tachiyomi.ui.player.settings.AudioPreferences
 import eu.kanade.tachiyomi.ui.player.settings.DecoderPreferences
+import eu.kanade.tachiyomi.ui.player.settings.GesturePreferences
 import eu.kanade.tachiyomi.ui.player.settings.PlayerPreferences
 import eu.kanade.tachiyomi.ui.player.settings.SubtitleAssOverride
 import eu.kanade.tachiyomi.ui.player.settings.SubtitlePreferences
@@ -50,6 +51,7 @@ class AniyomiMPVView(context: Context, attributes: AttributeSet?) : BaseMPVView(
     private val subtitlePreferences: SubtitlePreferences by injectLazy()
     private val audioPreferences: AudioPreferences by injectLazy()
     private val advancedPreferences: AdvancedPlayerPreferences by injectLazy()
+    private val gesturePreferences: GesturePreferences by injectLazy()
     private val networkPreferences: NetworkPreferences by injectLazy()
 
     var isExiting = false
@@ -132,6 +134,11 @@ class AniyomiMPVView(context: Context, attributes: AttributeSet?) : BaseMPVView(
         setVo(if (decoderPreferences.gpuNext().get()) "gpu-next" else "gpu")
         mpv?.setPropertyBoolean("pause", true)
         setSafeOptionString("profile", "fast")
+        // ANZ -->
+        if (gesturePreferences.longPressAction().get() == LongPressAction.Screenshot) {
+            setSafeOptionString("swapchain-depth", "1")
+        }
+        // ANZ <--
         // ANZ -->
         mpv?.setOptionString("hwdec", resolveInterpolationHwdec(decoderPreferences))
         // ANZ <--

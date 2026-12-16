@@ -39,8 +39,11 @@ class MigrateSearchScreenModel(
     }
 
     override fun getEnabledSources(): List<CatalogueSource> {
+        val filter = state.value.actualSourceFilter
         return super.getEnabledSources()
-            .filter { state.value.sourceFilter != SourceFilter.PinnedOnly || "${it.id}" in pinnedSources }
+            // ANZ -->
+            .filter { filter.includesMigrationSource(it.id, pinnedSources) }
+            // ANZ <--
             .sortedWith(
                 compareBy(
                     { it.id != state.value.fromSourceId },
@@ -55,3 +58,8 @@ class MigrateSearchScreenModel(
         private val QUALITY_REGEX = Regex("""(?i)\s*(?:\[?\d+p\]?|\(BD\)|BD|Uncensored)""")
     }
 }
+
+// ANZ -->
+internal fun SourceFilter.includesMigrationSource(id: Long, pinned: Set<String>): Boolean =
+    this != SourceFilter.PinnedOnly || id.toString() in pinned
+// ANZ <--

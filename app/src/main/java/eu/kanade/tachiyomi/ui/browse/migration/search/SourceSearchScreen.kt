@@ -53,7 +53,9 @@ import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.source.localanime.LocalAnimeSource
 
 data class SourceSearchScreen(
-    private val oldAnime: Anime,
+    // ANZ -->
+    private val oldAnimeId: Long,
+    // ANZ <--
     private val sourceId: Long,
     private val query: String?,
 ) : Screen() {
@@ -65,6 +67,15 @@ data class SourceSearchScreen(
             return
         }
 
+        // ANZ -->
+        val origin = rememberScreenModel { MigrateSearchScreenDialogScreenModel(oldAnimeId) }
+        val originState by origin.state.collectAsState()
+        val oldAnime = originState.anime
+        if (oldAnime == null) {
+            LoadingScreen()
+            return
+        }
+        // ANZ <--
         val uriHandler = LocalUriHandler.current
         val navigator = LocalNavigator.currentOrThrow
         val scope = rememberCoroutineScope()

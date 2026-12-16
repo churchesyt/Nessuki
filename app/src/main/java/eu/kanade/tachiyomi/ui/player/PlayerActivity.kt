@@ -999,6 +999,7 @@ class PlayerActivity : BaseActivity() {
             MPV.mpvEvent.MPV_EVENT_PLAYBACK_RESTART -> {
                 player.isExiting = false
                 // ANZ -->
+                viewModel.updatePlaybackLoad()
                 viewModel.restoreAspectRatio()
                 updateDiscordRPC(exitingPlayer = false)
                 // ANZ <--

@@ -11,7 +11,6 @@ import eu.kanade.tachiyomi.extension.ExtensionManager
 import eu.kanade.tachiyomi.source.CatalogueSource
 import eu.kanade.tachiyomi.source.model.FilterList
 import kotlinx.collections.immutable.PersistentMap
-import kotlinx.collections.immutable.mutate
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toPersistentMap
 import kotlinx.coroutines.Dispatchers
@@ -131,6 +130,9 @@ abstract class SearchScreenModel(
         val sameQuery = this.lastQuery == query
         if (sameQuery && this.lastSourceFilter == sourceFilter) return
 
+        // ANZ -->
+        searchJob?.cancel()
+        // ANZ <--
         this.lastQuery = query
         this.lastSourceFilter = sourceFilter
 
@@ -198,12 +200,15 @@ abstract class SearchScreenModel(
         }
     }
 
+    // ANZ -->
     private fun updateItem(source: CatalogueSource, result: SearchItemResult) {
-        val newItems = state.value.items.mutate {
-            it[source] = result
+        mutableState.update { current ->
+            if (current.items[source] !is SearchItemResult.Loading) return@update current
+            val items = current.items.put(source, result)
+            current.copy(items = items.toSortedMap(sortComparator(items)).toPersistentMap())
         }
-        updateItems(newItems)
     }
+    // ANZ <--
 
     @Immutable
     data class State(

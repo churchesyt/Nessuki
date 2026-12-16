@@ -380,6 +380,7 @@ class PlayerViewModel @JvmOverloads constructor(
     private val isMpvClosed = AtomicBoolean(false)
     private val mpvLifecycleLock = Any()
     private val speedChannel = Channel<Float>(Channel.CONFLATED)
+    private var highRateVideo = false
     private var isHighSpeedMode = playerPreferences.playerSpeed().get() > HIGH_SPEED_THRESHOLD
 
     // ANZ <--
@@ -569,16 +570,16 @@ class PlayerViewModel @JvmOverloads constructor(
                         if (targetSpeed > HIGH_SPEED_THRESHOLD) {
                             if (!isHighSpeedMode) {
                                 isHighSpeedMode = true
-                                if (mpv.getPropertyString("hwdec-current") == "no") {
+                                if (!highRateVideo && mpv.getPropertyString("hwdec-current") == "no") {
                                     mpv.setPropertyString("framedrop", "decoder+vo")
                                 }
-                                if (decoderPreferences.videoDebanding().get() == Debanding.CPU) {
+                                if (!highRateVideo && decoderPreferences.videoDebanding().get() == Debanding.CPU) {
                                     mpv.setPropertyString(
                                         "vf",
                                         buildVFChain(decoderPreferences, bypassCpuDeband = true),
                                     )
                                 }
-                                if (decoderPreferences.smoothMotion().get()) {
+                                if (!highRateVideo && decoderPreferences.smoothMotion().get()) {
                                     mpv.setPropertyString("interpolation", "no")
                                     mpv.setPropertyString("video-sync", "audio")
                                 }
@@ -588,14 +589,14 @@ class PlayerViewModel @JvmOverloads constructor(
                             mpv.setPropertyDouble("speed", targetSpeed.toDouble())
                             if (isHighSpeedMode) {
                                 isHighSpeedMode = false
-                                mpv.setPropertyString("framedrop", "vo")
-                                if (decoderPreferences.videoDebanding().get() == Debanding.CPU) {
+                                if (!highRateVideo) mpv.setPropertyString("framedrop", "vo")
+                                if (!highRateVideo && decoderPreferences.videoDebanding().get() == Debanding.CPU) {
                                     mpv.setPropertyString(
                                         "vf",
                                         buildVFChain(decoderPreferences, bypassCpuDeband = false),
                                     )
                                 }
-                                if (decoderPreferences.smoothMotion().get()) {
+                                if (!highRateVideo && decoderPreferences.smoothMotion().get()) {
                                     mpv.setPropertyString("video-sync", "display-resample")
                                     mpv.setPropertyString(
                                         "tscale",
@@ -3563,6 +3564,23 @@ class PlayerViewModel @JvmOverloads constructor(
     }
 
     // ANZ -->
+    fun updatePlaybackLoad() {
+        synchronized(mpvLifecycleLock) {
+            if (isMpvClosed.get() || !mpv.isInitialized) return
+            val highRate = mpv.isHighRateVideo()
+            if (highRate == highRateVideo) return
+            highRateVideo = highRate
+            if (!isHighSpeedMode || highRate) mpv.setPropertyString("framedrop", "vo")
+            // A format conversion can force MediaCodec frames back through CPU memory.
+            mpv.setPropertyString("vf", buildVFChain(decoderPreferences, isHighSpeedMode, highRate))
+            if (decoderPreferences.smoothMotion().get()) {
+                val interpolate = !highRate && !isHighSpeedMode
+                mpv.setPropertyString("interpolation", if (interpolate) "yes" else "no")
+                mpv.setPropertyString("video-sync", if (interpolate) "display-resample" else "audio")
+            }
+        }
+    }
+
     fun updateDecoder(decoder: Decoder) {
         manualDecoderOverride.update { decoder }
         mpv.setPropertyString("hwdec", decoder.value)
