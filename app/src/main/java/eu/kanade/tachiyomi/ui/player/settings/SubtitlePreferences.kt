@@ -22,6 +22,7 @@ class SubtitlePreferences(
 
     // ANZ -->
     fun subtitleSystemFonts() = preferenceStore.getBoolean("pref_subtitle_system_fonts", false)
+    fun keepSubtitlesOnScreen() = preferenceStore.getBoolean("nessuki_subs_on_screen", false)
     fun subtitleBlackBars() = preferenceStore.getBoolean("pref_subtitle_black_bars", false)
     // ANZ <--
 

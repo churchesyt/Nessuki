@@ -822,9 +822,17 @@ class PlayerActivity : BaseActivity() {
 
         player.init(mpv)
 
-        val showBlackBars = if (subtitlePreferences.subtitleBlackBars().get()) "yes" else "no"
-        mpv.setOptionString("sub-ass-force-margins", showBlackBars)
-        mpv.setOptionString("sub-use-margins", showBlackBars)
+        // ANZ -->
+        val anchorText = subtitlePreferences.keepSubtitlesOnScreen().get()
+        val useMargins = anchorText || subtitlePreferences.subtitleBlackBars().get()
+        mpv.setPropertyBoolean("sub-ass-force-margins", useMargins)
+        mpv.setPropertyBoolean("sub-use-margins", useMargins)
+        if (anchorText) {
+            mpv.setPropertyBoolean("sub-scale-by-window", true)
+            mpv.setPropertyBoolean("sub-scale-with-window", true)
+            mpv.setPropertyBoolean("sub-ass-scale-with-window", true)
+        }
+        // ANZ <--
         mpv.addLogObserver(playerObserver)
         mpv.addObserver(playerObserver)
     }

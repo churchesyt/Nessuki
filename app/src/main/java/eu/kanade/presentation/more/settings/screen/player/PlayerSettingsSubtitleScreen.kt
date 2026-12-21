@@ -82,6 +82,11 @@ object PlayerSettingsSubtitleScreen : SearchableSettings {
             ),
             // ANZ -->
             Preference.PreferenceItem.SwitchPreference(
+                pref = subtitlePreferences.keepSubtitlesOnScreen(),
+                title = stringResource(AMR.strings.nessuki_subs_on_screen),
+                subtitle = stringResource(AMR.strings.nessuki_subs_on_screen_summary),
+            ),
+            Preference.PreferenceItem.SwitchPreference(
                 pref = blackBars,
                 title = stringResource(AMR.strings.player_pref_subtitle_black_bars),
                 subtitle = stringResource(AMR.strings.player_pref_subtitle_black_bars_summary),

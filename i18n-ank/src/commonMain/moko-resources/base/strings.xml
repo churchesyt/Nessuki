@@ -399,6 +399,10 @@
     <string name="pref_player_subtitle_invalid_lang">Invalid code: \"%s\"</string>
     <string name="player_sheets_chapter_title_substitute_audio">Audio #%d</string>
     <string name="player_sheets_chapter_title_substitute_subtitle">Subtitle #%d</string>
+    <!-- ANZ -->
+    <string name="nessuki_subs_on_screen">Keep subtitles on screen when zooming</string>
+    <string name="nessuki_subs_on_screen_summary">Fit text to the screen, including black bars. Positioned ASS signs may still be cropped.</string>
+    <!-- ANZ end -->
     <string name="player_pref_subtitle_black_bars">Render on black bars</string>
     <string name="player_pref_subtitle_black_bars_summary">Display subtitles on black bars when available</string>
     <string name="player_pref_subtitle_system_fonts">Include system fonts</string>
