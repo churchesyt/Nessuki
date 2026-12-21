@@ -4443,13 +4443,16 @@ private const val TORRENT_ACTIVE_STALL_MS = 90_000L
 private const val HTTP_OK = 200
 private const val HTTP_PARTIAL_CONTENT = 206
 private const val HTTP_FORBIDDEN = 403
+
 // ANZ -->
 private const val HTTP_NOT_FOUND = 404
+
 // ANZ <--
 private const val HTTP_RANGE_NOT_SATISFIABLE = 416
 private val RECOVERABLE_EXTENSIONS = setOf("mkv", "mp4", "ts")
 private val TORRENT_VIDEO_EXTENSIONS = setOf("mkv", "mp4", "avi", "webm", "ts", "m4v", "mov")
 private val DURATION_REGEX = Regex("""Duration:\s*(\d+):(\d+):(\d+\.?\d*)""")
+
 // ANZ -->
 private val CONTENT_RANGE_REGEX = Regex("""^bytes\s+(\d+)-(\d+)/(\d+)$""", RegexOption.IGNORE_CASE)
 // ANZ <--

@@ -41,10 +41,10 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withTimeoutOrNull
 import logcat.LogPriority
 import mihon.domain.episode.interactor.FilterEpisodesForDownload
 import tachiyomi.core.common.i18n.stringResource
@@ -427,7 +427,7 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
                                             newUpdates.add(anime to newEpisodes.toTypedArray())
                                         }
                                         clearErrorFromDB(anime.id)
-                                    // ANZ -->
+                                        // ANZ -->
                                     } catch (e: CancellationException) {
                                         throw e
                                     } catch (e: Exception) {
@@ -649,6 +649,7 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
         private const val KEY_CATEGORY = "animeCategory"
 
         // SY -->
+
         /**
          * Key for group to update.
          */

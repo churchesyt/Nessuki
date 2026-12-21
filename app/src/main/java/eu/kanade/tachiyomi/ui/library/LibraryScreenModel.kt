@@ -1136,6 +1136,7 @@ class LibraryScreenModel(
     }
 
     // SY -->
+
     /** Returns first unread chapter of a anime */
     suspend fun getFirstUnseen(anime: Anime): Episode? {
         return getNextEpisodes.await(anime.id).firstOrNull()
