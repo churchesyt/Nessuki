@@ -1394,7 +1394,16 @@ class PlayerViewModel @JvmOverloads constructor(
 
     // ANZ -->
     fun pauseUnpause() {
-        if (mpv.isInitialized) mpv.command("cycle", "pause")
+        // ANZ -->
+        if (!isMpvActive()) return
+        handlePlayPress(
+            ended = mpv.getPropertyBoolean("eof-reached") == true,
+            changingEpisode = isLoadingEpisode.value || _handoffState.value is EpisodeHandoff.Switching,
+            rewind = { mpv.command("seek", "0", "absolute+exact") },
+            resume = ::unpause,
+            toggle = { mpv.command("cycle", "pause") },
+        )
+        // ANZ <--
     }
     fun pause() {
         if (mpv.isInitialized) mpv.setPropertyBoolean("pause", true)
