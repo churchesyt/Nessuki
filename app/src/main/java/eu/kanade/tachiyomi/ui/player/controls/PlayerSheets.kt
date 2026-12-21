@@ -126,25 +126,30 @@ fun PlayerSheets(
             // ANZ -->
             val anime by viewModel.currentAnime.composeCollectAsState()
             val episode by viewModel.currentEpisode.composeCollectAsState()
-            val open = remember(episode?.id, episode?.url) { androidx.compose.runtime.mutableStateOf(false) }
+            val open = remember(episode?.id, episode?.url) { androidx.compose.runtime.mutableStateOf<Boolean?>(null) }
             val active = episode
-            if (open.value && active != null) {
+            val useSubtitleCat = open.value
+            if (useSubtitleCat != null && active != null) {
                 ToshoDialog(
                     anime?.title.orEmpty(),
                     active.episode_number.toDouble(),
                     anime?.seasonNumber?.toInt()?.takeIf { it > 0 } ?: AnimeTosho.seasonOf(anime?.title.orEmpty()) ?: 1,
-                    dismiss = { open.value = false },
+                    dismiss = { open.value = null },
+                    useSubtitleCat = useSubtitleCat,
                 ) { file, label ->
                     if (viewModel.currentEpisode.value === active) {
                         viewModel.addSubtitle(android.net.Uri.fromFile(file), label)
-                        open.value = false
+                        open.value = null
                         onDismissRequest()
                     }
                 }
             }
             // ANZ <--
             SubtitlesSheet(
-                onAnimeTosho = { open.value = true },
+                // ANZ -->
+                onAnimeTosho = { open.value = false },
+                onSubtitleCat = { open.value = true },
+                // ANZ <--
                 tracks = subtitles.toImmutableList(),
                 onSelect = onSelectSubtitle,
                 onAddSubtitle = { subtitlesPicker.launch(arrayOf("*/*")) },

@@ -56,6 +56,7 @@ fun SubtitlesSheet(
     onSelect: (VideoTrack) -> Unit,
     onAddSubtitle: () -> Unit,
     onAnimeTosho: () -> Unit,
+    onSubtitleCat: () -> Unit,
     onOpenSubtitleSettings: () -> Unit,
     onOpenSubtitleDelay: () -> Unit,
     onDismissRequest: () -> Unit,
@@ -95,6 +96,10 @@ fun SubtitlesSheet(
             AddTrackRow(
                 title = stringResource(tachiyomi.i18n.ank.AMR.strings.tosho_search),
                 onClick = onAnimeTosho,
+            )
+            AddTrackRow(
+                title = stringResource(tachiyomi.i18n.ank.AMR.strings.subtitle_cat_search),
+                onClick = onSubtitleCat,
             )
         },
         track = { track ->

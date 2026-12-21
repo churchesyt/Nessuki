@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import eu.kanade.tachiyomi.util.subtitles.AnimeTosho
+import eu.kanade.tachiyomi.util.subtitles.SubtitleCat
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import tachiyomi.i18n.ank.AMR
@@ -34,6 +35,7 @@ internal fun ToshoDialog(
     number: Double,
     initialSeason: Int,
     dismiss: () -> Unit,
+    useSubtitleCat: Boolean = false,
     load: (File, String) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -51,10 +53,16 @@ internal fun ToshoDialog(
         failed = false
         scope.launch {
             try {
-                if (link != null && AnimeTosho.isTrack(link)) {
-                    load(AnimeTosho.download(cache, link), link.label)
+                val isTrack = link != null && if (useSubtitleCat) SubtitleCat.isTrack(link) else AnimeTosho.isTrack(link)
+                if (link != null && isTrack) {
+                    val file = if (useSubtitleCat) SubtitleCat.download(cache, link) else AnimeTosho.download(cache, link)
+                    load(file, link.label)
                 } else {
-                    val next = AnimeTosho.list(query, link, number, selected)
+                    val next = if (useSubtitleCat) {
+                        SubtitleCat.list(query, link, number, selected)
+                    } else {
+                        AnimeTosho.list(query, link, number, selected)
+                    }
                     history = if (link == null) emptyList() else history + listOf(rows)
                     rows = next
                 }
@@ -70,7 +78,10 @@ internal fun ToshoDialog(
     LaunchedEffect(Unit) { open(null) }
     AlertDialog(
         onDismissRequest = dismiss,
-        title = { Text(stringResource(AMR.strings.tosho_episode, number.toString().removeSuffix(".0"))) },
+        title = {
+            val episode = number.toString().removeSuffix(".0")
+            Text(stringResource(if (useSubtitleCat) AMR.strings.subtitle_cat_episode else AMR.strings.tosho_episode, episode))
+        },
         text = {
             LazyColumn(Modifier.heightIn(max = 360.dp)) {
                 item {
