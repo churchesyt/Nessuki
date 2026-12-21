@@ -440,7 +440,9 @@ class CommentsSessionControllerTest {
                 userId = "u-1",
                 mediaId = 20L,
                 content = any(),
-                tag = 7,
+                // ANZ --> Replies inherit their parent thread's tag on the server.
+                tag = null,
+                // ANZ <--
                 parentCommentId = 40L,
             )
         } coAnswers { postGate.await() }
@@ -451,7 +453,9 @@ class CommentsSessionControllerTest {
         val optimistic = h.controller.state.value
         assertEquals(1, optimistic.composerClearNonce)
         assertNull(optimistic.replyingTo)
-        assertNull(optimistic.composerEpisodeTag)
+        // ANZ --> The local composer keeps its explicit selection for the next post.
+        assertEquals(7, optimistic.composerEpisodeTag)
+        // ANZ <--
         assertTrue(optimistic.attachments.isEmpty())
         assertEquals(1, optimistic.threads.single().replies.size)
 
