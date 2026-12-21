@@ -10,9 +10,7 @@ import android.os.Bundle
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import eu.kanade.domain.base.BasePreferences
-// ANZ -->
 import eu.kanade.domain.track.interactor.TrackEpisode
-// ANZ <--
 import eu.kanade.domain.track.service.TrackPreferences
 import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
@@ -492,14 +490,17 @@ class ExternalIntents {
     private val getAnime: GetAnime = Injekt.get()
     private val sourceManager: SourceManager = Injekt.get()
     private val getEpisodesByAnimeId: GetEpisodesByAnimeId = Injekt.get()
+
     // ANZ -->
     private val trackEpisode: TrackEpisode = Injekt.get()
+
     // ANZ <--
     private val downloadManager: DownloadManager by injectLazy()
     private val playerPreferences: PlayerPreferences = Injekt.get()
     private val downloadPreferences: DownloadPreferences = Injekt.get()
     private val trackPreferences: TrackPreferences = Injekt.get()
     private val basePreferences: BasePreferences by injectLazy()
+
     // ANZ -->
     private val getIncognitoState: eu.kanade.domain.source.interactor.GetIncognitoState by injectLazy()
     // ANZ <--

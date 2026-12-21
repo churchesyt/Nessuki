@@ -115,6 +115,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
@@ -275,14 +276,16 @@ class PlayerViewModel @JvmOverloads constructor(
     // ANZ -->
     val isLoading = MutableStateFlow(false)
 
-    private val _handoffState = MutableStateFlow<EpisodeHandoff>(EpisodeHandoff.Idle)
-    internal val handoffState = _handoffState.asStateFlow()
-    private val _isHandoffSettling = MutableStateFlow(false)
+    private val mutableHandoffState = MutableStateFlow<EpisodeHandoff>(EpisodeHandoff.Idle)
+    internal val handoffState = mutableHandoffState.asStateFlow()
+    private val isHandoffSettling = MutableStateFlow(false)
     private val handoffSettleJob = AtomicReference<Job?>(null)
+
     // ANZ <--
     val hasLoadedTracks = MutableStateFlow(false)
     val hasLoadedSubs = MutableStateFlow(false)
     val hasLoadedAudio = MutableStateFlow(false)
+
     // ANZ -->
     private val trackLifecycleLock = Any()
     private val pendingPreparedFileLoadedEntryId = AtomicReference<Long?>(null)
@@ -433,7 +436,7 @@ class PlayerViewModel @JvmOverloads constructor(
 
     // ANZ -->
     val presentationState: kotlinx.coroutines.flow.StateFlow<PlayerPresentation> = combine(
-        _handoffState,
+        mutableHandoffState,
         isLoadingEpisode,
         pausedForCache,
         coreIdle,
@@ -441,7 +444,7 @@ class PlayerViewModel @JvmOverloads constructor(
         isSeekingUI,
         paused,
         isStopped,
-        _isHandoffSettling,
+        isHandoffSettling,
     ) { values ->
         val handoff = values[0] as EpisodeHandoff
         val loadingEp = values[1] as Boolean
@@ -464,6 +467,7 @@ class PlayerViewModel @JvmOverloads constructor(
             else -> PlayerPresentation.Active
         }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, PlayerPresentation.InitialLoading)
+
     // ANZ <--
     // ANZ <--
     val isLoadingTracks = MutableStateFlow(false)
@@ -524,7 +528,7 @@ class PlayerViewModel @JvmOverloads constructor(
     val subtitleTracks = combine(
         mpv.propFlow<MPVNode>("track-list"),
         _currentVideo,
-        _handoffState,
+        mutableHandoffState,
         _externalSubtitleTracks,
     ) { node, video, handoff, managed ->
         val switchingVideo = (handoff as? EpisodeHandoff.Switching)?.preload?.video
@@ -544,7 +548,7 @@ class PlayerViewModel @JvmOverloads constructor(
     val audioTracks = combine(
         mpv.propFlow<MPVNode>("track-list"),
         _currentVideo,
-        _handoffState,
+        mutableHandoffState,
     ) { node, video, handoff ->
         val switchingVideo = (handoff as? EpisodeHandoff.Switching)?.preload?.video
         val knownUrls = videoTrackUrls(
@@ -1401,7 +1405,7 @@ class PlayerViewModel @JvmOverloads constructor(
         if (!isMpvActive()) return
         handlePlayPress(
             ended = mpv.getPropertyBoolean("eof-reached") == true,
-            changingEpisode = isLoadingEpisode.value || _handoffState.value is EpisodeHandoff.Switching,
+            changingEpisode = isLoadingEpisode.value || mutableHandoffState.value is EpisodeHandoff.Switching,
             rewind = { mpv.command("seek", "0", "absolute+exact") },
             resume = ::unpause,
             toggle = { mpv.command("cycle", "pause") },
@@ -1962,6 +1966,7 @@ class PlayerViewModel @JvmOverloads constructor(
 
     // ANZ -->
     val incognitoMode: Boolean get() = getIncognitoState.await(currentAnime.value?.source)
+
     // ANZ <--
     private val downloadAheadAmount = downloadPreferences.autoDownloadWhileReading().get()
 
@@ -2760,7 +2765,7 @@ class PlayerViewModel @JvmOverloads constructor(
 
         // ANZ -->
         val matchedPreload = takePreloadForReplace(episodeId)
-        if (matchedPreload == null && _handoffState.value is EpisodeHandoff.Ready) {
+        if (matchedPreload == null && mutableHandoffState.value is EpisodeHandoff.Ready) {
             clearPreload(clearMpvPlaylist = true)
         } else {
             preloadJob?.cancel()
@@ -2772,8 +2777,8 @@ class PlayerViewModel @JvmOverloads constructor(
             } else {
                 stopPreloadHttpServer()
             }
-            if (_handoffState.value !is EpisodeHandoff.Recovering) {
-                _handoffState.value = EpisodeHandoff.Idle
+            if (mutableHandoffState.value !is EpisodeHandoff.Recovering) {
+                mutableHandoffState.value = EpisodeHandoff.Idle
             }
         }
         pendingPreloadForReplace = matchedPreload
@@ -2968,11 +2973,11 @@ class PlayerViewModel @JvmOverloads constructor(
     }
 
     private fun takePreloadForReplace(targetEpisodeId: Long?): PreloadedEpisodeData? {
-        val ready = _handoffState.value as? EpisodeHandoff.Ready
+        val ready = mutableHandoffState.value as? EpisodeHandoff.Ready
         val preload = ready?.preload ?: metadataOnlyPreload
         metadataOnlyPreload = null
         if (ready != null) {
-            _handoffState.value = EpisodeHandoff.Idle
+            mutableHandoffState.value = EpisodeHandoff.Idle
         }
         _nextEpisodeState.value = PreloadState.None
         if (targetEpisodeId == null || preload == null || preload.episodeId != targetEpisodeId) {
@@ -2982,31 +2987,31 @@ class PlayerViewModel @JvmOverloads constructor(
     }
 
     private fun startHandoffSettleWindow() {
-        _isHandoffSettling.value = true
+        isHandoffSettling.value = true
         val job = viewModelScope.launch {
             withTimeoutOrNull(HANDOFF_SETTLE_MAX_MS) {
                 combine(coreIdle, seeking, pausedForCache) { idle, isSeek, pfc ->
                     idle == false && isSeek == false && pfc == false
                 }.first { it }
             }
-            _isHandoffSettling.value = false
+            isHandoffSettling.value = false
         }
         handoffSettleJob.getAndSet(job)?.cancel()
     }
 
     private fun clearHandoffSettleWindow() {
         handoffSettleJob.getAndSet(null)?.cancel()
-        _isHandoffSettling.value = false
+        isHandoffSettling.value = false
     }
 
     fun clearPreload(clearMpvPlaylist: Boolean = true) {
         preloadJob?.cancel()
         preloadJob = null
-        val wasAppended = _handoffState.value is EpisodeHandoff.Ready ||
-            _handoffState.value is EpisodeHandoff.Switching
+        val wasAppended = mutableHandoffState.value is EpisodeHandoff.Ready ||
+            mutableHandoffState.value is EpisodeHandoff.Switching
         metadataOnlyPreload = null
         clearHandoffSettleWindow()
-        _handoffState.value = EpisodeHandoff.Idle
+        mutableHandoffState.value = EpisodeHandoff.Idle
         prefetchedEpisodeId = null
         pendingPreparedFileLoadedEntryId.set(null)
         pendingPostTransitionSwitching = null
@@ -3018,7 +3023,7 @@ class PlayerViewModel @JvmOverloads constructor(
     }
 
     fun consumePreparedHandoffFileLoaded(): Boolean {
-        val switching = _handoffState.value as? EpisodeHandoff.Switching
+        val switching = mutableHandoffState.value as? EpisodeHandoff.Switching
         if (switching != null) {
             commitSwitchingEpisode(switching)
         }
@@ -3028,7 +3033,7 @@ class PlayerViewModel @JvmOverloads constructor(
     }
 
     fun onMpvStartFile(playlistEntryId: Long?): Boolean {
-        val switching = _handoffState.value as? EpisodeHandoff.Switching ?: return false
+        val switching = mutableHandoffState.value as? EpisodeHandoff.Switching ?: return false
         if (playlistEntryId != null && playlistEntryId != switching.playlistEntryId) {
             return false
         }
@@ -3038,13 +3043,13 @@ class PlayerViewModel @JvmOverloads constructor(
     }
 
     fun onMpvPlaybackRestart() {
-        val switching = (_handoffState.value as? EpisodeHandoff.Switching)
+        val switching = (mutableHandoffState.value as? EpisodeHandoff.Switching)
             ?: pendingPostTransitionSwitching
             ?: return
         commitSwitchingEpisode(switching)
         pendingPreparedFileLoadedEntryId.set(null)
         startHandoffSettleWindow()
-        _handoffState.value = EpisodeHandoff.Idle
+        mutableHandoffState.value = EpisodeHandoff.Idle
         pendingPostTransitionSwitching = null
         if (!hasLoadedTracks.value) {
             viewModelScope.launchIO {
@@ -3137,7 +3142,7 @@ class PlayerViewModel @JvmOverloads constructor(
     // ANZ <--
 
     fun tryRecoverPlaylistNextError(playlistEntryId: Long? = null): Boolean {
-        val state = _handoffState.value
+        val state = mutableHandoffState.value
         if (state is EpisodeHandoff.Ready && playlistEntryId != null && state.playlistEntryId == playlistEntryId) {
             logcat(LogPriority.WARN) {
                 "Preload: Prefetched entry failed in background (entryId=$playlistEntryId); clearing Ready state"
@@ -3156,7 +3161,7 @@ class PlayerViewModel @JvmOverloads constructor(
         pendingPreparedFileLoadedEntryId.set(null)
         clearHandoffSettleWindow()
         metadataOnlyPreload = null
-        _handoffState.value = EpisodeHandoff.Recovering(failedEpisodeId, "playlist-next error")
+        mutableHandoffState.value = EpisodeHandoff.Recovering(failedEpisodeId, "playlist-next error")
         prefetchedEpisodeId = null
         _nextEpisodeState.value = PreloadState.None
         stopPreloadHttpServer()
@@ -3172,7 +3177,7 @@ class PlayerViewModel @JvmOverloads constructor(
 
     fun tryPlaylistNextHandoff(targetEpisodeId: Long?): Boolean {
         if (targetEpisodeId == null) return false
-        val ready = _handoffState.value as? EpisodeHandoff.Ready ?: return false
+        val ready = mutableHandoffState.value as? EpisodeHandoff.Ready ?: return false
         if (ready.episodeId != targetEpisodeId || ready.preload.video == null) {
             return false
         }
@@ -3192,7 +3197,7 @@ class PlayerViewModel @JvmOverloads constructor(
         _nextEpisodeState.value = PreloadState.None
         playlistNextFailedRecoveryUsed = false
 
-        _handoffState.value = EpisodeHandoff.Switching(
+        mutableHandoffState.value = EpisodeHandoff.Switching(
             episodeId = targetEpisodeId,
             playlistEntryId = ready.playlistEntryId,
             preload = ready.preload,
@@ -3238,7 +3243,7 @@ class PlayerViewModel @JvmOverloads constructor(
         val source = sourceManager.getOrStub(anime.source)
 
         prefetchedEpisodeId = nextEpisodeId
-        _handoffState.value = EpisodeHandoff.Preparing(nextEpisodeId)
+        mutableHandoffState.value = EpisodeHandoff.Preparing(nextEpisodeId)
         _nextEpisodeState.value = PreloadState.MetadataLoading
 
         preloadJob = viewModelScope.launchIO {
@@ -3250,7 +3255,7 @@ class PlayerViewModel @JvmOverloads constructor(
                     source,
                 )
                 if (hosterList.isEmpty()) {
-                    _handoffState.value = EpisodeHandoff.Idle
+                    mutableHandoffState.value = EpisodeHandoff.Idle
                     _nextEpisodeState.value = PreloadState.Unavailable
                     return@launchIO
                 }
@@ -3379,7 +3384,7 @@ class PlayerViewModel @JvmOverloads constructor(
                 )
                 if (playlistEntryId != null) {
                     metadataOnlyPreload = null
-                    _handoffState.value = EpisodeHandoff.Ready(
+                    mutableHandoffState.value = EpisodeHandoff.Ready(
                         episodeId = nextEpisodeId,
                         playlistEntryId = playlistEntryId,
                         preload = preloadData,
@@ -3387,7 +3392,7 @@ class PlayerViewModel @JvmOverloads constructor(
                     _nextEpisodeState.value = PreloadState.BufferReady
                 } else {
                     metadataOnlyPreload = preloadData
-                    _handoffState.value = EpisodeHandoff.Idle
+                    mutableHandoffState.value = EpisodeHandoff.Idle
                     _nextEpisodeState.value = if (resolvedVideo != null) {
                         PreloadState.MetadataReady
                     } else {
@@ -3400,7 +3405,7 @@ class PlayerViewModel @JvmOverloads constructor(
                 logcat(LogPriority.WARN, e) { "Preload: Failed for episode=$nextEpisodeId" }
                 lastPreloadFailAtMs = SystemClock.elapsedRealtime()
                 prefetchedEpisodeId = null
-                _handoffState.value = EpisodeHandoff.Idle
+                mutableHandoffState.value = EpisodeHandoff.Idle
                 _nextEpisodeState.value = PreloadState.Failed
             }
         }
