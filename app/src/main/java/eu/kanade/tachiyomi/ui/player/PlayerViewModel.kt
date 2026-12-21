@@ -525,10 +525,11 @@ class PlayerViewModel @JvmOverloads constructor(
         mpv.propFlow<MPVNode>("track-list"),
         _currentVideo,
         _handoffState,
-    ) { node, video, handoff ->
+        _externalSubtitleTracks,
+    ) { node, video, handoff, managed ->
         val switchingVideo = (handoff as? EpisodeHandoff.Switching)?.preload?.video
         val knownUrls = videoTrackUrls(
-            video?.subtitleTracks.orEmpty() + switchingVideo?.subtitleTracks.orEmpty(),
+            video?.subtitleTracks.orEmpty() + switchingVideo?.subtitleTracks.orEmpty() + managed.map { it.data },
         )
         (
             node?.toObject<List<TrackNode>>(json)
@@ -990,8 +991,9 @@ class PlayerViewModel @JvmOverloads constructor(
         // ANZ -->
         val externalSubNodes = tracks.filter { it.isSubtitle && it.external == true }
         val externalAudioNodes = tracks.filter { it.isAudio && it.external == true }
+        val saved = savedSubtitleTracks()
         val externalSubs = buildExternalTracks(
-            savedSubtitleTracks() + currentVideo.value?.subtitleTracks.orEmpty(),
+            saved + currentVideo.value?.subtitleTracks.orEmpty(),
             externalSubNodes,
         )
         val externalAudio = buildExternalTracks(
@@ -1004,6 +1006,7 @@ class PlayerViewModel @JvmOverloads constructor(
         _externalAudioTracks.update { _ -> externalAudio }
 
         selectPreferredTracks(
+            savedUrl = saved.firstOrNull()?.url,
             embeddedSubs = embeddedSubs,
             externalSubs = externalSubs,
             embeddedAudio = embeddedAudio,
@@ -1020,12 +1023,12 @@ class PlayerViewModel @JvmOverloads constructor(
 
     // ANZ -->
     private fun selectPreferredTracks(
+        savedUrl: String?,
         embeddedSubs: List<TrackNode>,
         externalSubs: List<VideoTrack.External>,
         embeddedAudio: List<TrackNode>,
         externalAudio: List<VideoTrack.External>,
     ) {
-        val savedUrl = savedSubtitleTracks().firstOrNull()?.url
         val preferredSubtitle = externalSubs.firstOrNull { it.data.url == savedUrl } ?: trackSelect.getPreferredTrackIndex(
             tracks = embeddedSubs.map { VideoTrack.Internal(it) } + externalSubs,
             subtitle = true,
