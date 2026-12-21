@@ -109,6 +109,12 @@ fun WebViewScreenContent(
     DisposableEffect(Unit) {
         onDispose { isActive = false }
     }
+
+    fun closeWebView() {
+        if (!isActive) return
+        isActive = false
+        onNavigateUp()
+    }
     // ANZ <--
 
     val webClient = remember {
@@ -155,21 +161,11 @@ fun WebViewScreenContent(
                 view: WebView?,
                 request: WebResourceRequest?,
             ): Boolean {
-                request?.let {
-                    // Don't attempt to open blobs as webpages
-                    if (it.url.toString().startsWith("blob:http")) {
-                        return false
-                    }
-
-                    // Ignore intents urls
-                    if (it.url.toString().startsWith("intent://")) {
-                        return true
-                    }
-
-                    // Continue with request, but with custom headers
-                    view?.loadUrl(it.url.toString(), headers)
-                }
-                return super.shouldOverrideUrlLoading(view, request)
+                // ANZ -->
+                // Let Chromium continue the original request. Re-entering loadUrl here
+                // can abort the WebView process during teardown.
+                return !isActive || request?.url?.scheme.equals("intent", ignoreCase = true)
+                // ANZ <--
             }
         }
     }
@@ -232,7 +228,7 @@ fun WebViewScreenContent(
     val popState = remember<() -> Unit> {
         {
             if (windowStack.size == 1) {
-                onNavigateUp()
+                closeWebView()
             } else {
                 windowStack.pop()
             }
@@ -249,7 +245,9 @@ fun WebViewScreenContent(
                     AppBar(
                         title = currentWindow.state.pageTitle ?: initialTitle,
                         subtitle = currentUrl,
-                        navigateUp = onNavigateUp,
+                        // ANZ -->
+                        navigateUp = ::closeWebView,
+                        // ANZ <--
                         navigationIcon = MaterialSymbols.Rounded.Close,
                         actions = {
                             AppBarActions(
