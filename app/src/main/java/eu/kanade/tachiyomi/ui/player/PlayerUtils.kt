@@ -22,6 +22,10 @@ import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.provider.OpenableColumns
 import androidx.compose.ui.unit.IntSize
+import androidx.core.net.toUri
+import eu.kanade.tachiyomi.animesource.AnimeSource
+import eu.kanade.tachiyomi.animesource.model.Video
+import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
 import `is`.xyz.mpv.MPV
 import `is`.xyz.mpv.MPVNode
 import `is`.xyz.mpv.Utils
@@ -126,6 +130,73 @@ internal fun formatMpvOptions(options: List<Pair<String, String>>): String {
             "$option=%${value.toByteArray().size}%$value"
         }
     }
+}
+
+/**
+ * Builds the complete per-entry options string for `loadfile ... append`, including
+ * HTTP headers, demuxer hints, start position, track selection, and external sub/audio tracks.
+ */
+internal fun buildAppendMpvOptions(
+    context: Context,
+    resolvedUrl: String,
+    video: Video,
+    source: AnimeSource?,
+    startSeconds: Float,
+    sid: String = "auto",
+    aid: String = "auto",
+    alang: String? = null,
+    slang: String? = null,
+    preferredSubtitleUrl: String? = null,
+    preferredAudioUrl: String? = null,
+): String {
+    val options = mutableListOf<Pair<String, String>>()
+    options += withDashDemuxerIfNeeded(resolvedUrl, video.mpvArgs)
+
+    val scheme = resolvedUrl.toUri().scheme?.lowercase()
+    val isRemote = scheme != null && scheme !in setOf("file", "content", "data")
+    if (isRemote && video.mpvArgs.none { it.first == "http-header-fields" }) {
+        val httpSource = source as? AnimeHttpSource
+        val rawHeaders = video.headers ?: httpSource?.headers
+        val headers = rawHeaders
+            ?.toMultimap()
+            ?.mapValues { it.value.firstOrNull() ?: "" }
+            .orEmpty()
+        if (headers.isNotEmpty()) {
+            val httpHeaderString = headers.entries.joinToString(",") { (k, v) ->
+                "$k: ${v.replace(",", "\\,")}"
+            }
+            options += "http-header-fields" to httpHeaderString
+        }
+    }
+
+    listOfNotNull(preferredSubtitleUrl).forEach { rawUrl ->
+        val subUrl = rawUrl.toUri().resolveUri(context) ?: rawUrl
+        if (subUrl.isNotBlank()) {
+            options += "sub-files-append" to subUrl
+        }
+    }
+
+    listOfNotNull(preferredAudioUrl).forEach { rawUrl ->
+        val audUrl = rawUrl.toUri().resolveUri(context) ?: rawUrl
+        if (audUrl.isNotBlank()) {
+            options += "audio-files-append" to audUrl
+        }
+    }
+
+    if (!alang.isNullOrBlank()) {
+        options += "alang" to alang
+    }
+    if (!slang.isNullOrBlank()) {
+        options += "slang" to slang
+    }
+
+    options += "sid" to sid
+    options += "aid" to aid
+    if (startSeconds > 0f) {
+        options += "start" to "$startSeconds"
+    }
+
+    return formatMpvOptions(options)
 }
 // ANZ <--
 

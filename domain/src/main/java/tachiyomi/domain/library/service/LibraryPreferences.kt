@@ -135,10 +135,9 @@ class LibraryPreferences(
 
     fun libraryReadDuplicateChapters() = preferenceStore.getBoolean("pref_library_mark_duplicate_chapters", false)
 
-    // SY -->
-    fun skipDupeEpisodes() = preferenceStore.getBoolean("pref_skip_dupe_episodes", false)
-    // SY <--
-    // SY <--
+    // ANZ -->
+    fun markDuplicateSeenEpisodeAsSeen() = preferenceStore.getStringSet("mark_duplicate_seen_episode_seen", emptySet())
+    // ANZ <--
 
     fun hideMissingEpisodes() = preferenceStore.getBoolean("pref_hide_missing_episodes", false)
 
@@ -374,6 +373,15 @@ class LibraryPreferences(
         seasonContinueOverlay.set(anime.seasonContinueOverlay)
         seasonDisplayMode.set(anime.seasonDisplayMode)
     }
+
+    // ANZ -->
+    // Season behavior
+    fun updateSeasonOnRefresh() =
+        preferenceStore.getBoolean("pref_update_season_on_refresh", false)
+
+    fun updateSeasonOnLibraryUpdate() =
+        preferenceStore.getBoolean("pref_update_season_on_library_update", false)
+    // ANZ <--
     // <-- AY
 
     companion object {
@@ -387,6 +395,8 @@ class LibraryPreferences(
         const val ANIME_OUTSIDE_RELEASE_PERIOD = "anime_outside_release_period"
 
         // ANZ -->
+        const val MARK_DUPLICATE_EPISODE_SEEN_NEW = "new"
+        const val MARK_DUPLICATE_EPISODE_SEEN_EXISTING = "existing"
         const val FILTER_LIBRARY_CATEGORIES_INCLUDE_PREF_KEY = "pref_filter_library_categories_include"
         const val FILTER_LIBRARY_CATEGORIES_EXCLUDE_PREF_KEY = "pref_filter_library_categories_exclude"
         // ANZ <--
@@ -394,5 +404,9 @@ class LibraryPreferences(
 
     // ANZ -->
     fun updateAnimeTitles() = preferenceStore.getBoolean("pref_update_library_anime_titles", false)
+
+    fun disallowNonAsciiFilenames() = preferenceStore.getBoolean("disallow_non_ascii_filenames", false)
+
+    fun enableEpisodeNameHash() = preferenceStore.getBoolean("pref_enable_episode_name_hash", true)
     // ANZ <--
 }

@@ -17,11 +17,15 @@ import cafe.adriel.voyager.core.model.screenModelScope
 import eu.kanade.core.preference.asState
 import eu.kanade.domain.anime.interactor.UpdateAnime
 import eu.kanade.domain.base.BasePreferences
+import eu.kanade.domain.episode.interactor.SyncEpisodesWithSource
+import eu.kanade.domain.source.interactor.GetIncognitoState
+import eu.kanade.domain.source.interactor.ToggleIncognito
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.domain.track.interactor.AddTracks
 import eu.kanade.presentation.util.ioCoroutineScope
 import eu.kanade.tachiyomi.data.cache.CoverCache
 import eu.kanade.tachiyomi.source.CatalogueSource
+import eu.kanade.tachiyomi.source.getIncognitoPackage
 import eu.kanade.tachiyomi.source.model.FilterList
 import eu.kanade.tachiyomi.util.removeCovers
 import kotlinx.collections.immutable.ImmutableList
@@ -48,15 +52,19 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import logcat.LogPriority
 import tachiyomi.core.common.preference.CheckboxState
 import tachiyomi.core.common.preference.mapAsCheckboxState
 import tachiyomi.core.common.util.lang.launchIO
+import tachiyomi.core.common.util.lang.withIOContext
+import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.anime.interactor.GetAnime
 import tachiyomi.domain.anime.interactor.GetDuplicateLibraryAnime
 import tachiyomi.domain.anime.interactor.NetworkToLocalAnime
 import tachiyomi.domain.anime.model.Anime
 import tachiyomi.domain.anime.model.toAnimeUpdate
 import tachiyomi.domain.anime.model.toDomainAnime
+import tachiyomi.domain.anime.model.toSAnime
 import tachiyomi.domain.category.interactor.GetCategories
 import tachiyomi.domain.category.interactor.SetAnimeCategories
 import tachiyomi.domain.category.model.Category
@@ -81,6 +89,10 @@ class BrowseSourceScreenModel(
     sourceManager: SourceManager = Injekt.get(),
     sourcePreferences: SourcePreferences = Injekt.get(),
     basePreferences: BasePreferences = Injekt.get(),
+    // ANZ -->
+    private val getIncognitoState: GetIncognitoState = Injekt.get(),
+    private val toggleIncognito: ToggleIncognito = Injekt.get(),
+    // ANZ <--
     private val libraryPreferences: LibraryPreferences = Injekt.get(),
     private val coverCache: CoverCache = Injekt.get(),
     private val getRemoteAnime: GetRemoteAnime = Injekt.get(),
@@ -99,6 +111,9 @@ class BrowseSourceScreenModel(
     private val filterSerializer: FilterSerializer = Injekt.get(),
     private val getFavorites: tachiyomi.domain.anime.interactor.GetFavorites = Injekt.get(),
     private val trackPreferences: eu.kanade.domain.track.service.TrackPreferences = Injekt.get(),
+    // ANZ -->
+    private val syncEpisodesWithSource: SyncEpisodesWithSource = Injekt.get(),
+    // ANZ <--
 ) : StateScreenModel<BrowseSourceScreenModel.State>(State(Listing.valueOf(listingQuery))) {
 
     var displayMode by sourcePreferences.sourceDisplayMode().asState(screenModelScope)
@@ -158,9 +173,11 @@ class BrowseSourceScreenModel(
                 }
         }
 
-        if (!basePreferences.incognitoMode().get()) {
+        // ANZ -->
+        if (!getIncognitoState.await(source.id)) {
             sourcePreferences.lastUsedSource().set(source.id)
         }
+        // ANZ <--
 
         getSavedSearchBySourceId.subscribe(sourceId)
             .onEach { savedSearches ->
@@ -411,6 +428,24 @@ class BrowseSourceScreenModel(
             }
 
             updateAnime.await(new.toAnimeUpdate())
+            // ANZ -->
+            if (new.favorite && libraryPreferences.syncOnAdd().get()) {
+                withIOContext {
+                    try {
+                        val update = source.getAnimeEpisodeUpdate(
+                            anime = anime.toSAnime(),
+                            episodes = emptyList(),
+                            fetchDetails = true,
+                            fetchEpisodes = true,
+                        )
+                        updateAnime.awaitUpdateFromSource(anime, update.anime, false, coverCache)
+                        syncEpisodesWithSource.await(update.episodes, anime, source, false)
+                    } catch (e: Exception) {
+                        logcat(LogPriority.ERROR, e)
+                    }
+                }
+            }
+            // ANZ <--
         }
     }
 
@@ -537,6 +572,14 @@ class BrowseSourceScreenModel(
     fun clearSelection() {
         mutableState.update { it.copy(selection = persistentListOf(), isSelectAllMode = false, targetCount = 0, lastSelectedIndex = null) }
     }
+
+    // ANZ -->
+    fun toggleIncognito() {
+        val pkg = source.getIncognitoPackage() ?: return
+        val currentlyEnabled = getIncognitoState.await(sourceId)
+        toggleIncognito.await(pkg, !currentlyEnabled)
+    }
+    // ANZ <--
 
     fun addSelectionToLibrary() {
         val selection = state.value.selection

@@ -272,7 +272,9 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
             // SY <--
         }
 
-        val includeSeasonsGlobal = libraryPreferences.useHierarchicalSeasons().get()
+        // ANZ -->
+        val includeSeasonsGlobal = libraryPreferences.updateSeasonOnLibraryUpdate().get()
+        // ANZ <--
 
         val lastToUpdateWithSeasons = listToUpdate.flatMap { libAnime ->
             when (libAnime.anime.fetchType) {
@@ -470,7 +472,9 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
             }
 
             if (hasDownloads.get()) {
-                downloadManager.startDownloads()
+                // ANZ -->
+                downloadManager.startDownloads(showNetworkWarning = false)
+                // ANZ <--
             }
         }
 

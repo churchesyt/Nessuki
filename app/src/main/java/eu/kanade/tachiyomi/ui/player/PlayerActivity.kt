@@ -993,21 +993,40 @@ class PlayerActivity : BaseActivity() {
     internal fun event(eventId: Int, node: MPVNode) {
         if (player.isExiting) return
         when (eventId) {
+            // ANZ -->
+            MPV.mpvEvent.MPV_EVENT_START_FILE -> {
+                val entryId = node["playlist_entry_id"]?.asInt()
+                if (viewModel.onMpvStartFile(entryId)) {
+                    runOnUiThread {
+                        if (isInPictureInPictureMode && playerPreferences.pipEpisodeToasts().get()) {
+                            val title = viewModel.currentAnime.value?.title.orEmpty()
+                            val epName = viewModel.currentEpisode.value?.name.orEmpty()
+                            if (title.isNotEmpty() || epName.isNotEmpty()) {
+                                toast("$title - $epName".trim(' ', '-'))
+                            }
+                        }
+                        updateDiscordRPC(exitingPlayer = false)
+                    }
+                }
+            }
+            // ANZ <--
             MPV.mpvEvent.MPV_EVENT_FILE_LOADED -> {
                 viewModel.viewModelScope.launchIO { fileLoaded() }
             }
             MPV.mpvEvent.MPV_EVENT_PLAYBACK_RESTART -> {
                 player.isExiting = false
                 // ANZ -->
+                viewModel.onMpvPlaybackRestart()
                 viewModel.updatePlaybackLoad()
                 viewModel.restoreAspectRatio()
                 updateDiscordRPC(exitingPlayer = false)
                 // ANZ <--
             }
             MPV.mpvEvent.MPV_EVENT_END_FILE -> {
-                val errorNode = node.asMap()?.get("file_error") ?: return
                 // ANZ -->
-                if (viewModel.tryRecoverPlaylistNextError()) {
+                val entryId = node["playlist_entry_id"]?.asInt()
+                val errorNode = node.asMap()?.get("file_error") ?: return
+                if (viewModel.tryRecoverPlaylistNextError(entryId)) {
                     return
                 }
                 // ANZ <--
@@ -1333,14 +1352,6 @@ class PlayerActivity : BaseActivity() {
         viewModel.panelShown.update { _ -> Panels.None }
         // ANZ -->
         if (viewModel.tryPlaylistNextHandoff(episodeId)) {
-            if (isInPictureInPictureMode && playerPreferences.pipEpisodeToasts().get()) {
-                val title = viewModel.currentAnime.value?.title.orEmpty()
-                val epName = viewModel.currentEpisode.value?.name.orEmpty()
-                if (title.isNotEmpty() || epName.isNotEmpty()) {
-                    toast("$title - $epName".trim(' ', '-'))
-                }
-            }
-            updateDiscordRPC(exitingPlayer = false)
             return
         }
         // ANZ <--
@@ -1697,20 +1708,29 @@ class PlayerActivity : BaseActivity() {
         if (player.isExiting) return
 
         // ANZ -->
-        viewModel.onFileLoadedHandoffCleanup()
+        val isPreparedHandoff = viewModel.consumePreparedHandoffFileLoaded()
+        if (isPreparedHandoff) {
+            viewModel.ensureTracksLoadedIfNeeded()
+        }
         viewModel.restoreIntroLength()
         // ANZ <--
-        setMpvOptions()
+        if (!isPreparedHandoff) {
+            setMpvOptions()
+        }
         setMpvMediaTitle()
         // ANZ -->
-        runOnUiThread { setupPlayerOrientation() }
+        if (!isPreparedHandoff) {
+            runOnUiThread { setupPlayerOrientation() }
+        }
         // ANZ <--
         setupChapters()
-        viewModel.checkFileLoaded()
-        // ANZ -->
-        viewModel.restoreAspectRatio()
-        updateDiscordRPC(exitingPlayer = false)
-        // ANZ <--
+        if (!isPreparedHandoff) {
+            viewModel.checkFileLoaded()
+            // ANZ -->
+            viewModel.restoreAspectRatio()
+            updateDiscordRPC(exitingPlayer = false)
+            // ANZ <--
+        }
 
         // aniSkip stuff
         viewModel.viewModelScope.launchIO {

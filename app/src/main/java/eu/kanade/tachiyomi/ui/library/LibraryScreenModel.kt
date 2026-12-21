@@ -18,6 +18,7 @@ import eu.kanade.core.util.fastPartition
 import eu.kanade.domain.anime.interactor.UpdateAnime
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.domain.episode.interactor.SetSeenStatus
+import eu.kanade.domain.manga.interactor.GetSortTag
 import eu.kanade.domain.source.interactor.GetSourcesWithFavoriteCount
 import eu.kanade.domain.track.service.TrackPreferences
 import eu.kanade.presentation.anime.DownloadAction
@@ -427,6 +428,9 @@ class LibraryScreenModel(
         loggedInTrackerIds: Set<Long>,
     ): AnimeLibraryMap {
         // ANZ -->
+        val listOfTags by lazy {
+            GetSortTag.mapSortTags(libraryPreferences.sortTagsForLibrary().get())
+        }
         val sortAlphabetically: (LibraryItem, LibraryItem) -> Int = { i1, i2 ->
             // Collator.PRIMARY is already case-insensitive; skip per-comparison lowercase() copies.
             i1.libraryAnime.anime.title.compareToWithCollator(i2.libraryAnime.anime.title)
@@ -499,6 +503,17 @@ class LibraryScreenModel(
                 LibrarySort.Type.Random -> {
                     error("Why Are We Still Here? Just To Suffer?")
                 }
+                // ANZ -->
+                LibrarySort.Type.TagList -> {
+                    val i1IndexOfTag = listOfTags.indexOfFirst {
+                        i1.libraryAnime.anime.genre?.contains(it) ?: false
+                    }
+                    val i2IndexOfTag = listOfTags.indexOfFirst {
+                        i2.libraryAnime.anime.genre?.contains(it) ?: false
+                    }
+                    i1IndexOfTag.compareTo(i2IndexOfTag)
+                }
+                // ANZ <--
                 else -> {
                     error("Why Are We Still Here? Just To Suffer?")
                 }
@@ -740,6 +755,9 @@ class LibraryScreenModel(
             DownloadAction.NEXT_10_EPISODES -> downloadUnseenEpisodes(animes, 10)
             DownloadAction.NEXT_25_EPISODES -> downloadUnseenEpisodes(animes, 25)
             DownloadAction.UNSEEN_EPISODES -> downloadUnseenEpisodes(animes, null)
+            // ANZ -->
+            DownloadAction.BOOKMARKED_EPISODES -> downloadEpisodes(animes, amount = null, onlyUnseen = false) { it.bookmark }
+            // ANZ <--
         }
     }
 
@@ -750,9 +768,23 @@ class LibraryScreenModel(
      * @param amount the amount to queue or null to queue all
      */
     private fun downloadUnseenEpisodes(animes: List<Anime>, amount: Int?) {
+        // ANZ -->
+        downloadEpisodes(animes, amount, onlyUnseen = true) { true }
+    }
+
+    private fun downloadEpisodes(
+        animes: List<Anime>,
+        amount: Int?,
+        onlyUnseen: Boolean,
+        predicate: (Episode) -> Boolean,
+    ) {
+        // ANZ <--
         screenModelScope.launchNonCancellable {
             animes.forEach { anime ->
-                val episodes = getNextEpisodes.await(anime.id)
+                val episodes = getNextEpisodes.await(anime.id, onlyUnseen = onlyUnseen)
+                    // ANZ -->
+                    .filter(predicate)
+                    // ANZ <--
                     .fastFilterNot { episode ->
                         downloadManager.getQueuedDownloadOrNull(episode.id) != null ||
                             downloadManager.isEpisodeDownloaded(
@@ -761,6 +793,9 @@ class LibraryScreenModel(
                                 anime.title,
                                 anime.source,
                                 episodeNumber = episode.episodeNumber,
+                                // ANZ -->
+                                episodeUrl = episode.url,
+                                // ANZ <--
                             )
                     }
                     .let { if (amount != null) it.take(amount) else it }
@@ -861,7 +896,7 @@ class LibraryScreenModel(
                 updateAnime.awaitAll(toDelete)
 
                 // ANZ -->
-                if (trackPreferences.autoTrackWhenWatching().get()) { // ANZ
+                if (trackPreferences.localTrackerEnabled().get() && trackPreferences.autoTrackWhenWatching().get()) { // ANZ
                     animeToDelete.forEach { anime ->
                         val tracks = getTracks.await(anime.id)
                         val localTrack = tracks.find { it.trackerId == TrackerManager.LOCAL }

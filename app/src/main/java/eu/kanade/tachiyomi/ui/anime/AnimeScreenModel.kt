@@ -35,6 +35,7 @@ import eu.kanade.tachiyomi.animesource.AnimeCatalogueSource
 import eu.kanade.tachiyomi.animesource.model.AnimeFilter
 import eu.kanade.tachiyomi.animesource.model.AnimeFilterList
 import eu.kanade.tachiyomi.animesource.model.FetchType
+import eu.kanade.tachiyomi.animesource.model.SAnime
 import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.data.cache.CoverCache
 import eu.kanade.tachiyomi.data.comments.CommentsSessionController
@@ -304,7 +305,9 @@ class AnimeScreenModel(
         val processedEpisodes = if (anime === this.anime && !episodesChanged) {
             this.processedEpisodes
         } else {
-            episodes.applyFilters(anime, libraryPreferences.skipDupeEpisodes().get()).toImmutableList()
+            // ANZ -->
+            episodes.applyFilters(anime).toImmutableList()
+            // ANZ <--
         }
 
         val hasUnseenEpisodes = if (anime === this.anime && !episodesChanged) {
@@ -626,7 +629,6 @@ class AnimeScreenModel(
                     isRefreshingData = !anime.initialized || (initialEpisodes.isEmpty() && anime.fetchType != FetchType.Seasons),
                     dialog = null,
                     selectedSeason = savedSeason,
-                    skipDupeEpisodes = libraryPreferences.skipDupeEpisodes().get(),
                     hideMissingEpisodes = libraryPreferences.hideMissingEpisodes().get(),
                 )
             }
@@ -1125,6 +1127,7 @@ class AnimeScreenModel(
 
     // ANZ -->
     fun setLocalTrack(score: Double, status: Long) { // ANZ
+        if (!trackPreferences.localTrackerEnabled().get()) return
         val state = successState ?: return
         val anime = state.anime
         screenModelScope.launchIO {
@@ -1267,7 +1270,7 @@ class AnimeScreenModel(
             if (isFavorited) {
                 if (updateAnime.awaitUpdateFavorite(anime.id, false)) {
                     // ANZ -->
-                    if (trackPreferences.autoTrackWhenWatching().get()) {
+                    if (trackPreferences.localTrackerEnabled().get() && trackPreferences.autoTrackWhenWatching().get()) {
                         val tracks = getTracks.await(anime.id)
                         val localTrack = tracks.find { it.trackerId == TrackerManager.LOCAL }
                         if (localTrack != null) {
@@ -1318,7 +1321,7 @@ class AnimeScreenModel(
                     addTracks.bindEnhancedTrackers(anime, state.source)
                 }
 
-                if (trackPreferences.autoAddTrack().get()) {
+                if (trackPreferences.localTrackerEnabled().get() && trackPreferences.autoAddTrack().get()) {
                     val tracks = getTracks.await(anime.id)
                     var localTrack = tracks.find { it.trackerId == TrackerManager.LOCAL }
                     if (localTrack == null) {
@@ -1353,13 +1356,16 @@ class AnimeScreenModel(
             val fetchWindow = fetchInterval.getWindow(java.time.ZonedDateTime.now())
             try {
                 val source = sourceManager.getOrStub(anime.source)
-                val episodes = source.getAnimeEpisodeUpdate(
+                // ANZ -->
+                val update = source.getAnimeEpisodeUpdate(
                     anime = anime.toSAnime(),
                     episodes = emptyList(),
-                    fetchDetails = false,
+                    fetchDetails = true,
                     fetchEpisodes = true,
-                ).episodes
-                syncEpisodesWithSource.await(episodes, anime, source, false, fetchWindow)
+                )
+                updateAnime.awaitUpdateFromSource(anime, update.anime, false, coverCache)
+                syncEpisodesWithSource.await(update.episodes, anime, source, false, fetchWindow)
+                // ANZ <--
             } catch (e: Exception) {
                 logcat(LogPriority.ERROR, e)
             }
@@ -1464,7 +1470,9 @@ class AnimeScreenModel(
             val downloaded = if (isLocal) {
                 true
             } else if (downloadedEpisodeDirs.isNotEmpty()) {
-                downloadProvider.getValidEpisodeDirNames(episode.name, episode.scanlator).any { it in downloadedEpisodeDirs } ||
+                // ANZ -->
+                downloadProvider.getValidEpisodeDirNames(episode.name, episode.scanlator, episode.url).any { it in downloadedEpisodeDirs } ||
+                    // ANZ <--
                     (
                         episode.isRecognizedNumber &&
                             downloadedEpisodeDirs.any { dirName ->
@@ -1495,12 +1503,18 @@ class AnimeScreenModel(
                     fetchSeasons = true,
                 ).seasons
 
-                syncSeasonsWithSource.await(
+                val newSeasons = syncSeasonsWithSource.await(
                     seasons,
                     state.anime,
                     state.source,
                     manualFetch,
                 )
+
+                // ANZ -->
+                if (libraryPreferences.updateSeasonOnRefresh().get()) {
+                    fetchEpisodesFromSeasons(newSeasons, manualFetch)
+                }
+                // ANZ <--
                 true
             }
         } catch (e: CancellationException) {
@@ -1524,6 +1538,29 @@ class AnimeScreenModel(
     // ANZ <--
 
     // ANZ -->
+    private suspend fun fetchEpisodesFromSeasons(seasons: List<Anime>, manualFetch: Boolean) {
+        val state = successState ?: return
+        seasons.forEach { season ->
+            if (season.fetchType == FetchType.Episodes &&
+                (season.lastUpdate == 0L || season.status.toInt() != SAnime.COMPLETED)
+            ) {
+                try {
+                    val episodes = state.source.getAnimeEpisodeUpdate(
+                        anime = season.toSAnime(),
+                        episodes = emptyList(),
+                        fetchDetails = false,
+                        fetchEpisodes = true,
+                    ).episodes
+                    val newEpisodes = syncEpisodesWithSource.await(episodes, season, state.source, manualFetch)
+                    if (manualFetch) downloadNewEpisodes(newEpisodes)
+                } catch (e: Throwable) {
+                    logcat(LogPriority.ERROR, e)
+                }
+            }
+        }
+    }
+    // ANZ <--
+
     private suspend fun fetchEpisodesFromSource(manualFetch: Boolean = false): Boolean {
         val state = successState ?: return false
 
@@ -1626,15 +1663,25 @@ class AnimeScreenModel(
         )
     }
 
-    private fun getUnseenEpisodes(): List<Episode> {
-        return successState?.processedEpisodes?.filter { (episode, dlStatus) -> !episode.seen && dlStatus == Download.State.NOT_DOWNLOADED }?.map { it.episode }?.toList() ?: emptyList()
+    // ANZ -->
+    private fun getUnseenEpisodesSorted(): List<Episode> {
+        return getFilteredEpisodesSorted { !it.seen }
     }
 
-    private fun getUnseenEpisodesSorted(): List<Episode> {
+    private fun getBookmarkedEpisodesSorted(): List<Episode> {
+        return getFilteredEpisodesSorted { it.bookmark }
+    }
+
+    private fun getFilteredEpisodesSorted(predicate: (Episode) -> Boolean): List<Episode> {
         val anime = successState?.anime ?: return emptyList()
-        val episodes = getUnseenEpisodes().sortedWith(getEpisodeSort(anime))
+        val episodes = successState?.processedEpisodes
+            ?.filter { (episode, dlStatus) -> predicate(episode) && dlStatus == Download.State.NOT_DOWNLOADED }
+            ?.map { it.episode }
+            ?.sortedWith(getEpisodeSort(anime))
+            .orEmpty()
         return if (anime.sortDescending()) episodes.reversed() else episodes
     }
+    // ANZ <--
 
     private fun startDownload(episodes: List<Episode>, startNow: Boolean, video: Video? = null) {
         val successState = successState ?: return
@@ -1690,6 +1737,7 @@ class AnimeScreenModel(
             DownloadAction.NEXT_25_EPISODES -> getUnseenEpisodesSorted().take(25)
             // ANZ -->
             DownloadAction.UNSEEN_EPISODES -> getUnseenEpisodesSorted()
+            DownloadAction.BOOKMARKED_EPISODES -> getBookmarkedEpisodesSorted()
             // ANZ <--
         }
         if (episodesToDownload.isNotEmpty()) startDownload(episodesToDownload, false)
@@ -2314,11 +2362,11 @@ class AnimeScreenModel(
                 episodeId = item.episode.id,
             )
         }.distinctBy { it.episodeNumber }
+        // ANZ -->
         val currentEp = ascendingEpisodes
-            .firstOrNull { !it.episode.seen }
+            .lastOrNull { it.episode.seen || it.episode.lastSecondSeen > 0L }
             ?.let { floor(it.episode.episodeNumber).toInt() }
-            ?: ascendingEpisodes.lastOrNull { it.episode.seen }
-                ?.let { floor(it.episode.episodeNumber).toInt() }
+        // ANZ <--
         commentsController.open(
             anime = state.anime,
             trackItems = state.trackItems,
@@ -2328,6 +2376,7 @@ class AnimeScreenModel(
     }
 
     fun showLocalScoreDialog() {
+        if (!trackPreferences.localTrackerEnabled().get()) return
         val state = successState ?: return
         val localTrack = state.trackItems.find { it.tracker.id == TrackerManager.LOCAL }?.track
         val currentScore = localTrack?.score ?: 0.0
@@ -2522,12 +2571,13 @@ class AnimeScreenModel(
                     seasons: ImmutableList<tachiyomi.domain.anime.model.Season> = persistentListOf(),
                     processedSeasonItems: ImmutableList<AnimeSeasonItem> = persistentListOf(),
                     // <-- AY
-                    skipDupeEpisodes: Boolean = false,
                     hideMissingEpisodes: Boolean = false,
                     availableScanlators: ImmutableList<String> = persistentListOf(),
                     excludedScanlators: ImmutableSet<String> = persistentSetOf(),
                 ): Success {
-                    val processedEpisodes = episodes.applyFilters(anime, skipDupeEpisodes).toImmutableList()
+                    // ANZ -->
+                    val processedEpisodes = episodes.applyFilters(anime).toImmutableList()
+                    // ANZ <--
                     val hasUnseenEpisodes = processedEpisodes.any { !it.episode.seen }
                     val isWatching = processedEpisodes.any { it.episode.seen }
                     // ANZ -->
