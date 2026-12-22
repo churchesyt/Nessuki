@@ -1051,6 +1051,13 @@ class PlayerViewModel @JvmOverloads constructor(
             hasLoadedSubs.update { _ -> true }
         } else if (preferredSubtitle != null) {
             selectSubInternal(preferredSubtitle, toggle = false)
+            // ANZ -->
+            // MPV can reject a saved subtitle without a track-list event. A late success
+            // still selects the pending track, but must not hold up playback.
+            if (preferredSubtitle is VideoTrack.External && preferredSubtitle.data.url == savedUrl) {
+                hasLoadedSubs.value = true
+            }
+            // ANZ <--
         } else {
             if ((embeddedSubs.isNotEmpty() || externalSubs.isNotEmpty()) &&
                 (currentSid != null || currentSecondarySid != null)
@@ -4093,7 +4100,9 @@ class PlayerViewModel @JvmOverloads constructor(
 
     fun handleMpvLogFailure(text: String) {
         if (text.startsWith(PlayerObserver.TRACK_LOAD_FAILURE)) {
-            val url = text.removePrefix(PlayerObserver.TRACK_LOAD_FAILURE).substringBeforeLast(".")
+            // ANZ -->
+            val url = text.removePrefix(PlayerObserver.TRACK_LOAD_FAILURE).trimEnd().removeSuffix(".")
+            // ANZ <--
             onTrackLoadedFailure(url)
         }
     }

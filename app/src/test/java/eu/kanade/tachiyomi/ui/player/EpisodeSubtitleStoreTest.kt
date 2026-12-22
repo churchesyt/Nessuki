@@ -10,6 +10,24 @@ import java.io.File
 // ANZ -->
 class EpisodeSubtitleStoreTest {
     @Test
+    fun restoresLanguageOnlyFilenamesWithoutChangingContents(@TempDir dir: File) {
+        val store = EpisodeSubtitleStore(dir)
+        val label = "Spanish (Latin America) (es-419)"
+        val srt = "\uFEFF1\r\n00:00:02,000 --> 00:00:04,000\r\nHola"
+        val saved = store.save(1, 2, label, srt.byteInputStream())
+        assertEquals("srt", saved.extension)
+        val legacy = saved.resolveSibling(saved.nameWithoutExtension)
+        assertTrue(saved.renameTo(legacy))
+        val restored = store.tracks(1, 2).single()
+        assertEquals(saved, restored)
+        assertEquals(srt, restored.readText())
+        assertEquals(saved, store.save(1, 2, label, srt.byteInputStream()))
+        assertEquals("ass", store.save(1, 3, label, "[Script Info]\n".byteInputStream()).extension)
+        assertEquals("vtt", store.save(1, 4, label, "WEBVTT\n".byteInputStream()).extension)
+        assertEquals("", store.save(1, 5, label, "unknown".byteInputStream()).extension)
+    }
+
+    @Test
     fun restoresPerEpisodeAndRemovesOnlyPrivateCopies(@TempDir dir: File) {
         val root = dir.resolve("subs")
         val original = dir.resolve("original.srt").apply { writeText("Spanish") }

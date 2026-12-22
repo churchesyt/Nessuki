@@ -41,8 +41,8 @@ class PlayerObserver(val activity: PlayerActivity) :
     override fun logMessage(prefix: String, level: Int, text: String) {
         if (level == MPV.mpvLogLevel.MPV_LOG_LEVEL_ERROR) {
             if (text.startsWith(TRACK_LOAD_FAILURE)) {
-                val url = text.removePrefix(TRACK_LOAD_FAILURE).substringBeforeLast(".")
-                activity.onTrackLoadedFailure(url)
+                val url = text.removePrefix(TRACK_LOAD_FAILURE).trimEnd().removeSuffix(".")
+                activity.runOnUiThread { activity.onTrackLoadedFailure(url) }
             }
         }
 

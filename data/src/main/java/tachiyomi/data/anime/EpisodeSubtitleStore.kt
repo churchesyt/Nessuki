@@ -6,10 +6,31 @@ import java.security.MessageDigest
 
 // ANZ -->
 class EpisodeSubtitleStore(private val root: File) {
+    @Synchronized
     fun tracks(animeId: Long, episodeId: Long): List<File> =
         root.resolve("$animeId/$episodeId").listFiles().orEmpty()
             .filter { it.isFile && !it.name.startsWith(".") && it.length() > 0 }
+            .map { restoreExtension(it) }
             .sortedByDescending { it.lastModified() }
+
+    // Older imports used the language label alone as the filename.
+    private fun restoreExtension(file: File): File {
+        if (file.extension.isNotEmpty()) return file
+        return runCatching {
+            val bytes = ByteArray(512)
+            val size = file.inputStream().use { it.read(bytes) }
+            if (size <= 0) return file
+            val prefix = String(bytes, 0, size, Charsets.UTF_8).removePrefix("\uFEFF").trimStart()
+            val extension = when {
+                prefix.startsWith("[Script Info]", ignoreCase = true) -> "ass"
+                prefix.startsWith("WEBVTT") -> "vtt"
+                SRT_START.containsMatchIn(prefix) -> "srt"
+                else -> return file
+            }
+            val target = file.resolveSibling(file.name + "." + extension)
+            if (!target.exists() && file.renameTo(target)) target else file
+        }.getOrDefault(file)
+    }
 
     fun save(animeId: Long, episodeId: Long, name: String, input: InputStream): File {
         val folder = root.resolve("$animeId/$episodeId")
@@ -40,7 +61,7 @@ class EpisodeSubtitleStore(private val root: File) {
                 }
                 val target = folder.resolve("$hash-$label")
                 check(temp.renameTo(target))
-                return target
+                return restoreExtension(target)
             }
         } finally {
             temp.delete()
@@ -53,6 +74,7 @@ class EpisodeSubtitleStore(private val root: File) {
     }
 
     private companion object {
+        val SRT_START = Regex("""^(?:\d+\s+)?\d+:\d\d:\d\d[,.]\d+\s*-->""")
         const val MAX_BYTES = 32L * 1024 * 1024
     }
 }
