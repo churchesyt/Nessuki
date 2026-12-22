@@ -1086,6 +1086,7 @@ class PlayerActivity : BaseActivity() {
                 context = this,
                 isPaused = pausedState,
                 replaceWithPrevious = playerPreferences.pipReplaceWithPrevious().get(),
+                skipSeconds = pipSkipSeconds(gesturePreferences.skipLengthPreference().get()),
                 playlistCount = viewModel.currentPlaylist.value.size,
                 playlistPosition = viewModel.getCurrentEpisodeIndex(),
             ),
@@ -1141,7 +1142,9 @@ class PlayerActivity : BaseActivity() {
                         // ANZ <--
                         PIP_NEXT -> viewModel.changeEpisode(false)
                         PIP_PREVIOUS -> viewModel.changeEpisode(true)
-                        PIP_SKIP -> viewModel.seekBy(10)
+                        // ANZ -->
+                        PIP_SKIP -> viewModel.seekBy(pipSkipSeconds(gesturePreferences.skipLengthPreference().get()))
+                        // ANZ <--
                     }
                     // ANZ -->
                     // Remote action update was already dispatched above for pause/play;
