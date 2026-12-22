@@ -129,6 +129,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import logcat.LogPriority
@@ -455,6 +456,13 @@ class PlayerViewModel @JvmOverloads constructor(
         val isPaused = values[6] as Boolean?
         val stopped = values[7] as Boolean
         val handoffSettling = values[8] as Boolean
+        if (eu.kanade.tachiyomi.BuildConfig.DEBUG) {
+            android.util.Log.d(
+                "NessukiPlayback",
+                "loading=$loadingEp cache=$pfc idle=$idle seeking=$isSeek paused=$isPaused " +
+                    "audio=${hasLoadedAudio.value} subs=${hasLoadedSubs.value}",
+            )
+        }
         val buffering = (pfc == true) ||
             (isSeek == true && !seekUi) ||
             (idle == true && isPaused == false && !seekUi)
@@ -915,6 +923,9 @@ class PlayerViewModel @JvmOverloads constructor(
                     pendingPreferredSubIndex = null
                 }
                 setSubTrackId(track.id)
+                if (eu.kanade.tachiyomi.BuildConfig.DEBUG) {
+                    android.util.Log.d("NessukiPlayback", "External subtitle selected: id=${track.id}")
+                }
                 hasLoadedSubs.update { _ -> true }
                 checkFileLoaded()
             } else {
@@ -993,6 +1004,10 @@ class PlayerViewModel @JvmOverloads constructor(
         val embeddedSubs = tracks.filter { it.isSubtitle && it.external != true }
         val embeddedAudio = tracks.filter { it.isAudio && it.external != true }
         // ANZ -->
+        // The manifest is already open. FFmpeg must probe sidecars independently of the video.
+        if (mpv.getPropertyString("demuxer-lavf-format") == "dash") {
+            mpv.setPropertyString("demuxer-lavf-format", "")
+        }
         val externalSubNodes = tracks.filter { it.isSubtitle && it.external == true }
         val externalAudioNodes = tracks.filter { it.isAudio && it.external == true }
         val saved = savedSubtitleTracks()
@@ -1117,8 +1132,15 @@ class PlayerViewModel @JvmOverloads constructor(
                 val file = requireNotNull(context.contentResolver.openInputStream(uri)).use {
                     subtitleStore.save(animeId, episodeId, name, it)
                 }
-                if (currentEpisode.value?.id != episodeId || anime?.id != animeId || isMpvClosed.get()) return@launchIO
-                mpv.command("sub-add", file.absolutePath, "cached", name)
+                withContext(Dispatchers.Main.immediate) {
+                    if (currentEpisode.value?.id != episodeId || anime?.id != animeId || !isMpvActive()) return@withContext
+                    val tracks = externalSubtitleTracks.value
+                    val external = tracks.firstOrNull { it.data.url == file.absolutePath }
+                        ?: VideoTrack.External(Track(file.absolutePath, name), tracks.size).also {
+                            _externalSubtitleTracks.value = tracks + it
+                        }
+                    selectSubInternal(external, toggle = false)
+                }
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 eventChannel.send(Event.ShowToast(AMR.strings.nessuki_subtitle_import_error))
@@ -1138,6 +1160,7 @@ class PlayerViewModel @JvmOverloads constructor(
         when (track) {
             is VideoTrack.External -> {
                 if (track.id == null) {
+                    if (track.state == TrackState.Loading) return
                     pendingPreferredSubIndex = if (toggle) null else track.index
                     updateSubtitleTrackAt(track.index) {
                         it.copy(state = TrackState.Loading)
@@ -1146,7 +1169,7 @@ class PlayerViewModel @JvmOverloads constructor(
                         mpv.command(
                             "sub-add",
                             track.data.url,
-                            "auto",
+                            "select",
                             "${VideoTrack.TRACK_TITLE_TAG}=${track.index}",
                         )
                     }
@@ -1233,6 +1256,9 @@ class PlayerViewModel @JvmOverloads constructor(
                 pendingPreferredSubIndex = null
             }
             // ANZ <--
+            if (url.startsWith(context.noBackupFilesDir.absolutePath + "/")) {
+                eventChannel.trySend(Event.ShowToast(AMR.strings.nessuki_subtitle_import_error))
+            }
             updateSubtitleTrackAt(subtitleIdx) {
                 it.copy(state = TrackState.Error)
             }
@@ -1420,10 +1446,10 @@ class PlayerViewModel @JvmOverloads constructor(
         // ANZ <--
     }
     fun pause() {
-        if (mpv.isInitialized) mpv.setPropertyBoolean("pause", true)
+        if (isMpvActive()) mpv.setPropertyBoolean("pause", true)
     }
     fun unpause() {
-        if (mpv.isInitialized) mpv.setPropertyBoolean("pause", false)
+        if (isMpvActive()) mpv.setPropertyBoolean("pause", false)
     }
 
     fun setSpeed(speed: Float) {
@@ -1942,7 +1968,12 @@ class PlayerViewModel @JvmOverloads constructor(
         val servers = listOfNotNull(preloadHttpServer, activePreloadHttpServer).distinct()
         preloadHttpServer = null
         activePreloadHttpServer = null
-        releasePlayerResources(mpvLifecycleLock, mpv::close, servers.map { it::stop })
+        // Let onDestroy detach observers and the surface before dispatching native destruction.
+        val engine = mpv
+        val lock = mpvLifecycleLock
+        android.os.Handler(android.os.Looper.getMainLooper()).post {
+            releasePlayerResources(lock, engine::close, servers.map { it::stop })
+        }
         // ANZ <--
         // ANK <--
     }

@@ -595,7 +595,7 @@ class PlayerActivity : BaseActivity() {
             runCatching { unregisterReceiver(it) }
             pipReceiver = null
         }
-        runCatching { viewModel.pause() }
+        // onStop already paused playback. The ViewModel may have been cleared before onDestroy.
         // ANZ <--
 
         super.onDestroy()
@@ -1717,9 +1717,7 @@ class PlayerActivity : BaseActivity() {
 
         // ANZ -->
         val isPreparedHandoff = viewModel.consumePreparedHandoffFileLoaded()
-        if (isPreparedHandoff) {
-            viewModel.ensureTracksLoadedIfNeeded()
-        }
+        viewModel.ensureTracksLoadedIfNeeded()
         viewModel.restoreIntroLength()
         // ANZ <--
         if (!isPreparedHandoff) {

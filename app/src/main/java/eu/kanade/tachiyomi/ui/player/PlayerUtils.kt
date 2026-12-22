@@ -169,14 +169,17 @@ internal fun buildAppendMpvOptions(
         }
     }
 
-    listOfNotNull(preferredSubtitleUrl).forEach { rawUrl ->
+    // DASH forces the main input format until the first track list arrives.
+    // Let the regular track selector attach sidecars after the manifest opens.
+    val deferSidecars = options.any { it.first == "demuxer-lavf-format" && it.second == "dash" }
+    listOfNotNull(preferredSubtitleUrl.takeUnless { deferSidecars }).forEach { rawUrl ->
         val subUrl = rawUrl.toUri().resolveUri(context) ?: rawUrl
         if (subUrl.isNotBlank()) {
             options += "sub-files-append" to subUrl
         }
     }
 
-    listOfNotNull(preferredAudioUrl).forEach { rawUrl ->
+    listOfNotNull(preferredAudioUrl.takeUnless { deferSidecars }).forEach { rawUrl ->
         val audUrl = rawUrl.toUri().resolveUri(context) ?: rawUrl
         if (audUrl.isNotBlank()) {
             options += "audio-files-append" to audUrl
