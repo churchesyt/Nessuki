@@ -1937,13 +1937,12 @@ class PlayerViewModel @JvmOverloads constructor(
         // closed when the ViewModel itself is cleared, not on every activity destruction
         // (e.g. config changes), otherwise a recreated activity gets a dead MPV instance.
         // ANZ -->
-        stopPreloadHttpServer()
-        stopActivePreloadHttpServer()
+        if (!isMpvClosed.compareAndSet(false, true)) return
         speedChannel.close()
-        synchronized(mpvLifecycleLock) {
-            isMpvClosed.set(true)
-            mpv.close()
-        }
+        val servers = listOfNotNull(preloadHttpServer, activePreloadHttpServer).distinct()
+        preloadHttpServer = null
+        activePreloadHttpServer = null
+        releasePlayerResources(mpvLifecycleLock, mpv::close, servers.map { it::stop })
         // ANZ <--
         // ANK <--
     }
@@ -3952,6 +3951,7 @@ class PlayerViewModel @JvmOverloads constructor(
 
     // ANZ -->
     fun updatePlaybackLoad() {
+        if (isMpvClosed.get()) return
         synchronized(mpvLifecycleLock) {
             if (isMpvClosed.get() || !mpv.isInitialized) return
             val highRate = mpv.isHighRateVideo()
