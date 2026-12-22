@@ -8,14 +8,14 @@ class PipSkipTest {
     @Test
     fun matchesConfiguredSeekIntervals() {
         for (seconds in listOf(3, 5, 10, 20, 30)) {
-            assertEquals(seconds, pipSkipSeconds(seconds))
+            assertEquals(seconds, PipSkip.fromPreference(seconds).seconds)
         }
     }
 
     @Test
     fun keepsPipUsableWhenDoubleTapIsDisabledOrInvalid() {
         for (seconds in listOf(0, -1, 999)) {
-            assertEquals(10, pipSkipSeconds(seconds))
+            assertEquals(10, PipSkip.fromPreference(seconds).seconds)
         }
     }
 }

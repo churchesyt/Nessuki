@@ -241,7 +241,7 @@ class PlayerActivity : BaseActivity() {
      *
      * A dismissed PiP window and one expanded back to full screen both produce
      * `onPictureInPictureModeChanged(false)`, and the ordering of that callback relative to
-     * `onStop()` is not guaranteed — on some devices `isInPictureInPictureMode` still reports
+     * `onStop()` is not guaranteed â€” on some devices `isInPictureInPictureMode` still reports
      * `true` inside `onStop()`. The only reliable discriminator is *what happens next*: expanding
      * resumes the activity, dismissing stops it. So this flag is cleared in `onResume()` and
      * consulted in `onStop()`; a stop that still has it set left PiP without resuming, i.e. the
@@ -1086,7 +1086,7 @@ class PlayerActivity : BaseActivity() {
                 context = this,
                 isPaused = pausedState,
                 replaceWithPrevious = playerPreferences.pipReplaceWithPrevious().get(),
-                skipSeconds = pipSkipSeconds(gesturePreferences.skipLengthPreference().get()),
+                skip = PipSkip.fromPreference(gesturePreferences.skipLengthPreference().get()),
                 playlistCount = viewModel.currentPlaylist.value.size,
                 playlistPosition = viewModel.getCurrentEpisodeIndex(),
             ),
@@ -1143,7 +1143,10 @@ class PlayerActivity : BaseActivity() {
                         PIP_NEXT -> viewModel.changeEpisode(false)
                         PIP_PREVIOUS -> viewModel.changeEpisode(true)
                         // ANZ -->
-                        PIP_SKIP -> viewModel.seekBy(pipSkipSeconds(gesturePreferences.skipLengthPreference().get()))
+                        PIP_SKIP -> {
+                            val skip = PipSkip.fromPreference(gesturePreferences.skipLengthPreference().get())
+                            viewModel.seekBy(skip.seconds)
+                        }
                         // ANZ <--
                     }
                     // ANZ -->

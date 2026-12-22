@@ -29,18 +29,35 @@ import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.i18n.MR
 
 // ANZ -->
-internal fun pipSkipSeconds(preference: Int): Int = when (preference) {
-    3, 5, 10, 20, 30 -> preference
-    else -> 10
+internal enum class PipSkip(val seconds: Int) {
+    THREE(3),
+    FIVE(5),
+    DEFAULT(10),
+    TWENTY(20),
+    THIRTY(30),
+    ;
+
+    val label: StringResource
+        get() = when (this) {
+            THREE -> MR.strings.pref_skip_3
+            FIVE -> MR.strings.pref_skip_5
+            DEFAULT -> MR.strings.pref_skip_10
+            TWENTY -> MR.strings.pref_skip_20
+            THIRTY -> MR.strings.pref_skip_30
+        }
+
+    companion object {
+        fun fromPreference(seconds: Int): PipSkip = entries.firstOrNull { it.seconds == seconds } ?: DEFAULT
+    }
 }
 // ANZ <--
 
-fun createPipActions(
+// ANZ -->
+internal fun createPipActions(
     context: Context,
     isPaused: Boolean,
     replaceWithPrevious: Boolean,
-    // ANZ -->
-    skipSeconds: Int,
+    skip: PipSkip,
     // ANZ <--
     playlistCount: Int,
     playlistPosition: Int,
@@ -58,14 +75,8 @@ fun createPipActions(
         createPipAction(
             context,
             // ANZ -->
-            if (skipSeconds == 10) R.drawable.ic_forward_10_24dp else android.R.drawable.ic_media_ff,
-            when (skipSeconds) {
-                3 -> MR.strings.pref_skip_3
-                5 -> MR.strings.pref_skip_5
-                20 -> MR.strings.pref_skip_20
-                30 -> MR.strings.pref_skip_30
-                else -> MR.strings.pref_skip_10
-            },
+            if (skip == PipSkip.DEFAULT) R.drawable.ic_forward_10_24dp else android.R.drawable.ic_media_ff,
+            skip.label,
             // ANZ <--
             PIP_SKIP,
             PIP_SKIP,
