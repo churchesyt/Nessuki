@@ -22,6 +22,7 @@ import mihon.icons.custommaterialsymbols.CustomMaterialSymbols
 import mihon.icons.custommaterialsymbols.rounded.FolderReindex
 import mihon.icons.custommaterialsymbols.rounded.LabelRefresh
 import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.Add
 import mihon.icons.materialsymbols.rounded.FilterList
 import mihon.icons.materialsymbols.rounded.FlipToBack
 import mihon.icons.materialsymbols.rounded.Refresh
@@ -29,6 +30,7 @@ import mihon.icons.materialsymbols.rounded.SelectAll
 import mihon.icons.materialsymbols.rounded.Shuffle
 import mihon.icons.materialsymbols.rounded.Sync
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.ank.AMR
 import tachiyomi.i18n.sy.SYMR
 import tachiyomi.presentation.core.components.Pill
 import tachiyomi.presentation.core.i18n.stringResource
@@ -44,6 +46,9 @@ fun LibraryToolbar(
     onClickInvertSelection: () -> Unit,
     onClickFilter: () -> Unit,
     onClickRefresh: () -> Unit,
+    // ANZ -->
+    onCreateLocal: () -> Unit,
+    // ANZ <--
     onClickGlobalUpdate: () -> Unit,
     onClickOpenRandomEntry: () -> Unit,
     onClickSyncNow: () -> Unit,
@@ -65,6 +70,9 @@ fun LibraryToolbar(
         onSearchQueryChange = onSearchQueryChange,
         onClickFilter = onClickFilter,
         onClickRefresh = onClickRefresh,
+        // ANZ -->
+        onCreateLocal = onCreateLocal,
+        // ANZ <--
         onClickGlobalUpdate = onClickGlobalUpdate,
         onClickOpenRandomEntry = onClickOpenRandomEntry,
         onClickSyncNow = onClickSyncNow,
@@ -81,6 +89,9 @@ private fun LibraryRegularToolbar(
     onSearchQueryChange: (String?) -> Unit,
     onClickFilter: () -> Unit,
     onClickRefresh: () -> Unit,
+    // ANZ -->
+    onCreateLocal: () -> Unit,
+    // ANZ <--
     onClickGlobalUpdate: () -> Unit,
     onClickOpenRandomEntry: () -> Unit,
     onClickSyncNow: () -> Unit,
@@ -138,6 +149,11 @@ private fun LibraryRegularToolbar(
                         // ANZ <--
                     ),
                     // ANZ -->
+                    AppBar.OverflowAction(
+                        title = stringResource(AMR.strings.create_local_anime),
+                        onClick = onCreateLocal,
+                        icon = MaterialSymbols.Rounded.Add,
+                    ),
                     AppBar.OverflowAction(
                         title = stringResource(MR.strings.pref_invalidate_download_cache),
                         onClick = { context.reindexDownloads() },

@@ -409,4 +409,61 @@
     <!-- ANZ -->
     <string name="subtitle_cat_search">Search Subtitle Cat</string>
     <string name="subtitle_cat_episode">Subtitle Cat · Episode %1$s</string>
+    <!-- ANZ -->
+    <string name="create_local_anime">Create local entry</string>
+    <string name="local_entry_folder">Add your video files to localanime/%1$s in your storage folder.</string>
+    <string name="local_entry_author">Author</string>
+    <string name="local_entry_artist">Artist / studio</string>
+    <string name="local_entry_genres">Genres, separated by commas</string>
+    <string name="local_entry_description">Description</string>
+    <string name="local_entry_cover">Choose cover image</string>
+    <string name="local_entry_remove_cover">Remove cover</string>
+    <string name="local_entry_exists">This folder or local entry already exists. Choose a different title.</string>
+    <string name="local_entry_error">Could not create the entry. Check storage access and the cover file.</string>
+    <!-- ANZ -->
+    <!-- ANZ -->
+    <string name="plan_count">Total episodes (optional, up to 5000)</string>
+    <string name="plan_customize">Episode titles and dates</string>
+    <string name="plan_select">Episode number (1–%1$d)</string>
+    <string name="plan_title">Title of episode %1$d</string>
+    <string name="plan_date">Air date (YYYY-MM-DD)</string>
+    <string name="plan_invalid_date">Enter a valid date or leave it blank.</string>
+    <string name="plan_invalid">Check the episode count, numbers and dates. End date must follow the start date.</string>
+    <string name="plan_more">More details</string>
+    <string name="plan_type">Format</string>
+    <string name="plan_aliases">Alternate titles, separated by commas</string>
+    <string name="plan_season">Season</string>
+    <string name="plan_year">Release year</string>
+    <string name="plan_start">Start date (YYYY-MM-DD)</string>
+    <string name="plan_end">End date (YYYY-MM-DD)</string>
+    <string name="plan_minutes">Minutes per episode</string>
+    <string name="plan_score">My rating (0–10)</string>
+    <string name="plan_duration">%1$d min</string>
+    <string name="plan_started">Start date · %1$s</string>
+    <string name="plan_ended">End date · %1$s</string>
+    <string name="plan_available">%1$d of %2$d episodes available</string>
+    <string name="plan_pending">Pending download</string>
+    <string name="plan_help">Add numbered videos to localanime/%1$s and refresh this entry.</string>
+    <!-- ANZ -->
+    <!-- ANZ -->
+    <string name="local_transfer_link">HTTPS video or sharing link</string>
+    <string name="local_transfer_download">Download into this entry</string>
+    <string name="local_transfer_pick">Import video from device</string>
+    <string name="local_transfer_open">Open link in browser or provider app</string>
+    <string name="local_transfer_external">Send to external downloader</string>
+    <string name="local_transfer_help">For sharing pages, open the link and download the video first. Then import it here. Importing copies the file.</string>
+    <string name="local_transfer_wait">Queued · waiting for download conditions</string>
+    <string name="local_transfer_running">Transferring video…</string>
+    <string name="local_transfer_stop">Cancel transfer</string>
+    <string name="local_transfer_missing">No compatible app found. Try opening the link or importing a file.</string>
+    <string name="local_transfer_invalid">No direct video found. Open the link or import an MP4, MKV, WebM, MOV or AVI file.</string>
+    <string name="local_transfer_exists">A video already exists. Refresh the entry.</string>
+    <string name="local_transfer_failed">Transfer failed. Check the link, connection and storage permissions.</string>
+    <string name="local_transfer_done">Video saved · refresh to view</string>
+    <string name="local_transfer_external_help">After the download, refresh the entry. If the other app saved the video elsewhere, import it here.</string>
+    <!-- ANZ -->
+    <!-- ANZ -->
+    <string name="external_local_only">This stream needs the local server. Nessuki will download it internally.</string>
+    <string name="external_link_unsupported">This link cannot be sent to a download manager. Nessuki will download it internally.</string>
+    <!-- ANZ -->
 </resources>

@@ -451,6 +451,9 @@ private fun AnimeScreenSmallImpl(
     // ANZ <--
     val episodes = state.processedEpisodes
     // ANZ -->
+    val localPlan = rememberLocalPlan(state, onRefresh)
+    // ANZ <--
+    // ANZ -->
     var highlightedEpisodeId by remember { mutableStateOf<Long?>(null) }
     // ANZ <--
     val listItem = remember(state.episodeListItems, state.selectedSeason, state.anime.seasonGroupingMode, state.availableSeasons) {
@@ -671,8 +674,8 @@ private fun AnimeScreenSmallImpl(
                             ),
                         ) {
                             // ANZ <--
-                            // item[0]: info-box only — drives isFirstItemVisible for the
-                            // toolbar transparent→solid transition. Must stay separate.
+                            // item[0]: info-box only â€” drives isFirstItemVisible for the
+                            // toolbar transparentâ†’solid transition. Must stay separate.
                             item(key = "info-box-small", contentType = AnimeScreenItem.INFO_BOX) {
                                 AnimeInfoBox(
                                     isTabletUi = false,
@@ -850,6 +853,9 @@ private fun AnimeScreenSmallImpl(
                                         missingEpisodeCount = state.missingEpisodeCount,
                                         onClick = onFilterClicked,
                                     )
+                                    // ANZ -->
+                                    LocalPlanSummary(localPlan)
+                                    // ANZ <--
                                 }
                                 if (state.airingTime > 0L) {
                                     item(key = "airing-time-small", contentType = AnimeScreenItem.AIRING_TIME) {
@@ -950,6 +956,9 @@ private fun AnimeScreenSmallImpl(
                                     highlightedEpisodeId = highlightedEpisodeId,
                                     // ANZ <--
                                 )
+                                // ANZ -->
+                                localPlanItems(localPlan)
+                                // ANZ <--
                             }
                             // ANZ -->
                         }
@@ -1034,6 +1043,9 @@ fun AnimeScreenLargeImpl(
     val layoutDirection = LocalLayoutDirection.current
     val density = LocalDensity.current
     val episodes = state.processedEpisodes
+    // ANZ -->
+    val localPlan = rememberLocalPlan(state, onRefresh)
+    // ANZ <--
     // ANZ -->
     var highlightedEpisodeId by remember { mutableStateOf<Long?>(null) }
     // ANZ <--
@@ -1310,7 +1322,7 @@ fun AnimeScreenLargeImpl(
                                         )
                                     }
 
-                                    // Cast Row — placed below tags
+                                    // Cast Row â€” placed below tags
                                     val castLarge = state.anime.cast
                                     if (showCast && !castLarge.isNullOrEmpty()) {
                                         eu.kanade.presentation.anime.components.CastRow(
@@ -1479,6 +1491,9 @@ fun AnimeScreenLargeImpl(
                                                 missingEpisodeCount = state.missingEpisodeCount,
                                                 onClick = onFilterButtonClicked,
                                             )
+                                            // ANZ -->
+                                            LocalPlanSummary(localPlan)
+                                            // ANZ <--
                                         }
                                         if (state.airingTime > 0L) {
                                             item(key = "airing-time-large", contentType = AnimeScreenItem.AIRING_TIME) {
@@ -1521,6 +1536,9 @@ fun AnimeScreenLargeImpl(
                                             highlightedEpisodeId = highlightedEpisodeId,
                                             // ANZ <--
                                         )
+                                        // ANZ -->
+                                        localPlanItems(localPlan)
+                                        // ANZ <--
                                     }
                                     // ANZ -->
                                 }

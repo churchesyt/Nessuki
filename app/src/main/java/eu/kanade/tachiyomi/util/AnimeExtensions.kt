@@ -5,6 +5,7 @@ import eu.kanade.domain.anime.model.hasCustomCover
 import eu.kanade.tachiyomi.data.cache.CoverCache
 import eu.kanade.tachiyomi.source.model.SAnime
 import tachiyomi.domain.anime.model.Anime
+import tachiyomi.domain.anime.model.AnimeUpdate
 import tachiyomi.domain.anime.model.toSAnime
 import tachiyomi.source.localanime.image.LocalAnimeSourceCoverManager
 import tachiyomi.source.localanime.isLocal
@@ -56,8 +57,12 @@ suspend fun Anime.editCover(
     coverCache: CoverCache = Injekt.get(),
 ) {
     if (isLocal()) {
-        coverManager.update(toSAnime(), stream)
-        updateAnime.awaitUpdateCoverLastModified(id)
+        // ANZ -->
+        val file = coverManager.update(toSAnime(), stream) ?: return
+        updateAnime.await(
+            AnimeUpdate(id = id, thumbnailUrl = file.uri.toString(), coverLastModified = Instant.now().toEpochMilli()),
+        )
+        // ANZ <--
     } else if (favorite) {
         coverCache.setCustomCoverToCache(this, stream)
         updateAnime.awaitUpdateCoverLastModified(id)

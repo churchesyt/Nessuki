@@ -17,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -106,6 +107,19 @@ data object LibraryTab : Tab {
         val haptic = LocalHapticFeedback.current
 
         val screenModel = rememberScreenModel { LibraryScreenModel() }
+        // ANZ -->
+        var creatingLocal by rememberSaveable { mutableStateOf(false) }
+        if (creatingLocal) {
+            CreateLocalAnimeDialog(
+                onDismiss = { creatingLocal = false },
+                onCreate = screenModel::createLocalAnime,
+                onCreated = { id ->
+                    creatingLocal = false
+                    navigator.push(AnimeScreen(id))
+                },
+            )
+        }
+        // ANZ <--
         val settingsScreenModel = rememberScreenModel { LibrarySettingsScreenModel() }
         val state by screenModel.state.collectAsState()
         val collapseFolders by settingsScreenModel.libraryPreferences.collapseFolders().collectAsStatePref()
@@ -205,6 +219,9 @@ data object LibraryTab : Tab {
                                 onClickRefresh(it)
                             } ?: false
                         },
+                        // ANZ -->
+                        onCreateLocal = { creatingLocal = true },
+                        // ANZ <--
                         onClickGlobalUpdate = { onClickRefresh(null) },
                         onClickOpenRandomEntry = {
                             scope.launch {

@@ -171,20 +171,18 @@ actual class LocalAnimeSource(
         }
     }
 
+    // ANZ -->
     fun updateAnimeInfo(anime: SAnime) {
-        val directory = fileSystem.getFilesInBaseDirectory().map { File(it.filePath, anime.url) }.find {
-            it.exists()
-        } ?: return
-        val existingFileName = directory.listFiles()?.find { it.extension == "json" }?.name
-        val file = File(directory, existingFileName ?: "info.json")
-        file.outputStream().use {
-            json.encodeToStream(anime.toJson(), it)
-        }
+        val directory = fileSystem.getAnimeDirectory(anime.url) ?: return
+        val file = directory.findFile("details.json") ?: checkNotNull(directory.createFile("details.json"))
+        writeAnimeDetails(file, anime)
     }
 
-    private fun SAnime.toJson(): AnimeDetails {
-        return AnimeDetails(title, author, artist, description, genre?.split(", "), status)
+    fun writeAnimeDetails(file: UniFile, anime: SAnime) {
+        require(file.name == "details.json")
+        file.openOutputStream().use { json.encodeToStream(anime.toLocalDetails(), it) }
     }
+    // ANZ <--
 
     // Anime details related
     override suspend fun getAnimeDetails(anime: SAnime): SAnime = withIOContext {
@@ -197,7 +195,9 @@ actual class LocalAnimeSource(
         animeDirFiles
             .firstOrNull { it.extension == "json" && it.nameWithoutExtension == "details" }
             ?.let { file ->
-                json.decodeFromStream<AnimeDetails>(file.openInputStream()).run {
+                // ANZ -->
+                file.openInputStream().use { json.decodeFromStream<AnimeDetails>(it) }.run {
+                    // ANZ <--
                     title?.let { anime.title = it }
                     author?.let { anime.author = it }
                     artist?.let { anime.artist = it }
@@ -217,10 +217,15 @@ actual class LocalAnimeSource(
                 it.extension == "json" && it.nameWithoutExtension == "episodes"
             }?.let { file ->
                 runCatching {
-                    json.decodeFromStream<List<EpisodeDetails>>(file.openInputStream())
+                    // ANZ -->
+                    file.openInputStream().use { json.decodeFromStream<List<EpisodeDetails>>(it) }
+                    // ANZ <--
                 }.getOrNull()
             }
 
+        // ANZ -->
+        val byNumber = episodesData.orEmpty().asReversed().associateBy { it.episode_number }
+        // ANZ <--
         val episodes = fileSystem.getFilesInAnimeDirectory(anime.url)
             // Only keep supported formats
             .filter { Archive.isSupported(it) }
@@ -239,7 +244,9 @@ actual class LocalAnimeSource(
 
                     // Overwrite data from episodes.json file
                     episodesData?.also { dataList ->
-                        dataList.firstOrNull { it.episode_number.equalsTo(episodeNumber) }
+                        // ANZ -->
+                        (byNumber[episodeNumber] ?: dataList.firstOrNull { it.episode_number.equalsTo(episodeNumber) })
+                            // ANZ <--
                             ?.also { data ->
                                 data.name?.also { name = it }
                                 data.date_upload?.also { date_upload = parseDate(it) }
@@ -372,3 +379,7 @@ fun Anime.isLocal(): Boolean = source == LocalAnimeSource.ID
 fun Source.isLocal(): Boolean = id == LocalAnimeSource.ID
 
 fun DomainSource.isLocal(): Boolean = id == LocalAnimeSource.ID
+
+// ANZ -->
+fun SAnime.toLocalDetails(): AnimeDetails = AnimeDetails(title, author, artist, description, genre?.split(", "), status)
+// ANZ <--

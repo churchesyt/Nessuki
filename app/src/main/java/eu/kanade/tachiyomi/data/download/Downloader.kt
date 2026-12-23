@@ -3,7 +3,6 @@
 package eu.kanade.tachiyomi.data.download
 
 // ANZ -->
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -908,14 +907,21 @@ class Downloader(
                     logcat(LogPriority.WARN, e) { "Subtitles failed but continuing download: ${e.message}" }
                 }
 
+                // ANZ -->
                 if (download.changeDownloader) {
-                    val success = httpServerHolder.get() == null && externalDownload(download, animeDir, episodeDirname)
-                    // ANZ -->
+                    val kind = externalLink(effectiveVideo.videoUrl)
+                    val success = externalDownload(download, animeDir, episodeDirname)
                     if (success) return@withLock
                     withUIContext {
                         android.widget.Toast.makeText(
                             context,
-                            context.stringResource(tachiyomi.i18n.ank.AMR.strings.nessuki_internal_fallback),
+                            context.stringResource(
+                                when (kind) {
+                                    ExternalLink.LOCAL -> tachiyomi.i18n.ank.AMR.strings.external_local_only
+                                    ExternalLink.UNSUPPORTED -> tachiyomi.i18n.ank.AMR.strings.external_link_unsupported
+                                    else -> tachiyomi.i18n.ank.AMR.strings.nessuki_internal_fallback
+                                },
+                            ),
                             android.widget.Toast.LENGTH_LONG,
                         ).show()
                     }
@@ -3179,46 +3185,12 @@ class Downloader(
     }
     // ANZ <--
 
-    // ANZ -->
-    private fun managerIntent(url: String, selected: String): Intent? {
-        val uri = Uri.parse(url)
-        if (uri.scheme !in listOf("http", "https") || uri.host.isNullOrBlank()) return null
-        val packages = if (selected.isBlank() || selected == "None") externalManagers else listOf(selected)
-        for (pkg in packages) {
-            if (pkg !in externalManagers) continue
-            val candidates = listOf(
-                Intent(Intent.ACTION_VIEW).setDataAndType(uri, "video/*"),
-                Intent(Intent.ACTION_VIEW, uri),
-                Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, url),
-            )
-            for (candidate in candidates) {
-                candidate.setPackage(pkg)
-                val activity = context.packageManager.queryIntentActivities(
-                    candidate,
-                    android.content.pm.PackageManager.MATCH_DEFAULT_ONLY,
-                ).map { it.activityInfo }.filter {
-                    it.exported && it.enabled && it.packageName == pkg && it.permission == null
-                }.minByOrNull {
-                    when {
-                        it.name.contains("Downloader", true) -> 0
-                        it.name.contains("Editor", true) || it.name.contains("Add", true) -> 1
-                        it.name.contains("Browser", true) -> 3
-                        else -> 2
-                    }
-                } ?: continue
-                return candidate.setComponent(ComponentName(pkg, activity.name))
-            }
-        }
-        return null
-    }
-    // ANZ <--
-
     private suspend fun externalDownload(download: Download, animeDir: UniFile, episodeDirname: String): Boolean {
         val video = download.video ?: return false
         val url = video.videoUrl
         // ANZ -->
         val intent = try {
-            managerIntent(url, preferences.externalDownloaderSelection().get())
+            managerIntent(context, url, preferences.externalDownloaderSelection().get())
         } catch (_: SecurityException) {
             null
         } ?: return false
@@ -3228,14 +3200,25 @@ class Downloader(
         try {
             val animeTitle = download.anime.title
             val episodeName = download.episode.name
-            val filename = DiskUtil.buildValidFilename("$animeTitle - $episodeName") + ".mp4"
+            // ANZ -->
+            val suffix = if (externalLink(url) == ExternalLink.TORRENT) ".torrent" else ".mp4"
+            val filename = DiskUtil.buildValidFilename("$animeTitle - $episodeName") + suffix
+            // ANZ <--
 
             // ANZ -->
             val episodeDir = animeDir.createDirectory(episodeDirname)
             val dirPath = episodeDir?.filePath ?: animeDir.filePath
             // ANZ <--
 
+            // ANZ -->
             when {
+                externalLink(url) == ExternalLink.MAGNET -> {
+                    // Preserve Torrentio's magnet URI, including trackers and file index.
+                    if (dirPath != null && packageName.startsWith("idm.internet.download.manager")) {
+                        intent.putExtra("extra_path", dirPath)
+                    }
+                }
+                // ANZ <--
                 packageName.startsWith("idm.internet.download.manager") -> {
                     val headers = video.headers ?: (download.source as? HttpSource)?.headers
                     val bundle = Bundle()

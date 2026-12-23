@@ -123,6 +123,14 @@ class LibraryScreenModel(
     private val deleteTrack: DeleteTrack = Injekt.get(),
     // SY <--
 ) : StateScreenModel<LibraryScreenModel.State>(State()) {
+    // ANZ -->
+    internal suspend fun createLocalAnime(entry: LocalAnimeDraft): Long = LocalAnimeCreator.create(
+        entry,
+        context.contentResolver,
+        sourceManager.get(LocalAnimeSource.ID) as LocalAnimeSource,
+    )
+    // ANZ <--
+
 
     val useExternalDownloader = downloadPreferences.useExternalDownloader().get()
 
