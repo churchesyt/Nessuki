@@ -29,6 +29,7 @@ import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.allowRgb565
 import coil3.request.crossfade
 import coil3.util.DebugLogger
+import eu.kanade.tachiyomi.util.system.DeviceUtil
 import com.elvishew.xlog.LogConfiguration
 import com.elvishew.xlog.LogLevel
 import com.elvishew.xlog.XLog
@@ -46,7 +47,6 @@ import eu.kanade.domain.sync.SyncPreferences
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.domain.ui.model.setAppCompatDelegateThemeMode
 import eu.kanade.presentation.anime.components.CoverSettings
-import eu.kanade.tachiyomi.core.security.PrivacyPreferences
 import eu.kanade.tachiyomi.crash.CrashActivity
 import eu.kanade.tachiyomi.crash.GlobalExceptionHandler
 import eu.kanade.tachiyomi.data.coil.AnimeBackgroundKeyer
@@ -71,10 +71,8 @@ import eu.kanade.tachiyomi.util.system.WebViewUtil
 import eu.kanade.tachiyomi.util.system.animatorDurationScale
 import eu.kanade.tachiyomi.util.system.cancelNotification
 import eu.kanade.tachiyomi.util.system.isDebugBuildType
-import eu.kanade.tachiyomi.util.system.isPreviewBuildType
 import eu.kanade.tachiyomi.util.system.isTv
 import eu.kanade.tachiyomi.util.system.notify
-import exh.log.CrashlyticsPrinter
 import exh.log.EHLogLevel
 import exh.log.EnhancedFilePrinter
 import exh.log.XLogLogcatLogger
@@ -87,7 +85,6 @@ import logcat.LogPriority
 import logcat.LogcatLogger
 import mihon.core.migration.Migrator
 import mihon.core.migration.migrations.migrations
-import mihon.telemetry.TelemetryConfig
 import okio.Path.Companion.toPath
 import org.conscrypt.Conscrypt
 import tachiyomi.core.common.i18n.stringResource
@@ -114,7 +111,6 @@ import java.util.Locale
 class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factory {
 
     private val basePreferences: BasePreferences by injectLazy()
-    private val privacyPreferences: PrivacyPreferences by injectLazy()
     private val networkPreferences: NetworkPreferences by injectLazy()
 
     private val disableIncognitoReceiver = DisableIncognitoReceiver()
@@ -203,11 +199,6 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
             }
         }
 
-        TelemetryConfig.init(
-            applicationContext,
-            isPreviewBuildType,
-            BuildConfig.COMMIT_COUNT,
-        )
 
         if (isDebugBuildType) Timber.plant(Timber.DebugTree())
 
@@ -275,15 +266,6 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
             }
             .launchIn(scope)
 
-        privacyPreferences.analytics()
-            .changes()
-            .onEach(TelemetryConfig::setAnalyticsEnabled)
-            .launchIn(scope)
-
-        privacyPreferences.crashlytics()
-            .changes()
-            .onEach(TelemetryConfig::setCrashlyticsEnabled)
-            .launchIn(scope)
 
         setAppCompatDelegateThemeMode(Injekt.get<UiPreferences>().themeMode().get())
 
@@ -330,13 +312,15 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
 
             // ANZ -->
             crossfade((300 * this@App.animatorDurationScale).toInt()) // ANZ
-            allowRgb565(true) // ANZ
+            allowRgb565(DeviceUtil.isLowRamDevice(this@App))
             // ANZ <--
             if (networkPreferences.verboseLogging().get()) logger(DebugLogger())
 
             memoryCache {
                 MemoryCache.Builder()
-                    .maxSizePercent(this@App, 0.25) // Balanced 25% RAM allocation for stability
+                    // ANZ -->
+                    .maxSizePercent(this@App, 0.15) // Reserve headroom on 512MB largeHeap to prevent OOM
+                    // ANZ <--
                     .build()
             }
             diskCache {
@@ -459,9 +443,6 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
             }
         // ANZ <--
 
-        if (!isDebugBuildType) {
-            printers += CrashlyticsPrinter(LogLevel.ERROR)
-        }
 
         XLog.init(
             logConfig,
@@ -470,6 +451,24 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
 
         xLogD("Application booting...")
     }
+
+    // ANZ -->
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
+            runCatching {
+                SingletonImageLoader.get(this).memoryCache?.clear()
+            }
+        }
+    }
+
+    override fun onLowMemory() {
+        super.onLowMemory()
+        runCatching {
+            SingletonImageLoader.get(this).memoryCache?.clear()
+        }
+    }
+    // ANZ <--
 
     private inner class DisableIncognitoReceiver : BroadcastReceiver() {
         private var registered = false

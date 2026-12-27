@@ -32,6 +32,18 @@ import android.util.LruCache
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.net.toUri
+import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
+import eu.kanade.tachiyomi.animesource.model.ThumbnailInfo
+import eu.kanade.tachiyomi.animesource.model.TileInfo
+import eu.kanade.tachiyomi.data.filler.AnimeFillerListFetcher
+import eu.kanade.tachiyomi.ui.player.utils.DefaultStreamPreferenceStore
+import eu.kanade.tachiyomi.ui.player.utils.DefaultStreamSelector
+import eu.kanade.tachiyomi.util.episode.EpisodeSeasonUtils
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+
+
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
@@ -51,17 +63,13 @@ import eu.kanade.tachiyomi.animesource.model.ChapterType
 import eu.kanade.tachiyomi.animesource.model.Hoster
 import eu.kanade.tachiyomi.animesource.model.HttpServer
 import eu.kanade.tachiyomi.animesource.model.SerializableHoster.Companion.toHosterList
-import eu.kanade.tachiyomi.animesource.model.ThumbnailInfo
-import eu.kanade.tachiyomi.animesource.model.TileInfo
 import eu.kanade.tachiyomi.animesource.model.TimeStamp
 import eu.kanade.tachiyomi.animesource.model.Track
 import eu.kanade.tachiyomi.animesource.model.Video
-import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
 import eu.kanade.tachiyomi.data.database.models.Episode
 import eu.kanade.tachiyomi.data.database.models.toDomainEpisode
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.download.model.Download
-import eu.kanade.tachiyomi.data.filler.AnimeFillerListFetcher
 import eu.kanade.tachiyomi.data.saver.Image
 import eu.kanade.tachiyomi.data.saver.ImageSaver
 import eu.kanade.tachiyomi.data.saver.Location
@@ -87,11 +95,8 @@ import eu.kanade.tachiyomi.ui.player.settings.SubtitlePreferences
 import eu.kanade.tachiyomi.ui.player.utils.AniSkipApi
 import eu.kanade.tachiyomi.ui.player.utils.ChapterUtils
 import eu.kanade.tachiyomi.ui.player.utils.ChapterUtils.Companion.getStringRes
-import eu.kanade.tachiyomi.ui.player.utils.DefaultStreamPreferenceStore
-import eu.kanade.tachiyomi.ui.player.utils.DefaultStreamSelector
 import eu.kanade.tachiyomi.ui.reader.SaveImageNotifier
 import eu.kanade.tachiyomi.util.editCover
-import eu.kanade.tachiyomi.util.episode.EpisodeSeasonUtils
 import eu.kanade.tachiyomi.util.episode.filterDownloadedEpisodes
 import eu.kanade.tachiyomi.util.lang.byteSize
 import eu.kanade.tachiyomi.util.lang.takeBytes
@@ -112,10 +117,8 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
@@ -124,7 +127,6 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -277,19 +279,61 @@ class PlayerViewModel @JvmOverloads constructor(
     // ANZ -->
     val isLoading = MutableStateFlow(false)
 
-    private val mutableHandoffState = MutableStateFlow<EpisodeHandoff>(EpisodeHandoff.Idle)
-    internal val handoffState = mutableHandoffState.asStateFlow()
-    private val isHandoffSettling = MutableStateFlow(false)
-    private val handoffSettleJob = AtomicReference<Job?>(null)
-
-    // ANZ <--
+    private val _handoffState = MutableStateFlow<EpisodeHandoff>(EpisodeHandoff.Idle)
+    internal val handoffState = _handoffState.asStateFlow()
+    private val _isHandoffSettling = MutableStateFlow(false)
+    private val _nextEpisodeState = MutableStateFlow(PreloadState.None)
+    val nextEpisodeState = _nextEpisodeState.asStateFlow()
     val hasLoadedTracks = MutableStateFlow(false)
     val hasLoadedSubs = MutableStateFlow(false)
     val hasLoadedAudio = MutableStateFlow(false)
-
-    // ANZ -->
     private val trackLifecycleLock = Any()
     private val pendingPreparedFileLoadedEntryId = AtomicReference<Long?>(null)
+
+    internal val preloadController: EpisodePreloadController by lazy {
+        EpisodePreloadController(
+            context = context.applicationContext,
+            scope = viewModelScope,
+            session = session,
+            sourceManager = sourceManager,
+            playerPreferences = playerPreferences,
+            audioPreferences = audioPreferences,
+            subtitlePreferences = subtitlePreferences,
+            trackSelect = trackSelect,
+            coreIdle = coreIdle,
+            seeking = seeking,
+            pausedForCache = pausedForCache,
+            _handoffState = _handoffState,
+            _isHandoffSettling = _isHandoffSettling,
+            _nextEpisodeState = _nextEpisodeState,
+            pendingPreparedFileLoadedEntryId = pendingPreparedFileLoadedEntryId,
+            getCurrentAnime = { currentAnime.value },
+            getCurrentSource = { currentSource.value },
+            getCurrentPlaylist = { currentPlaylist.value },
+            getCurrentHosterList = { currentHosterList },
+            getSelectedHosterVideoIndex = { selectedHosterVideoIndex.value },
+            getAdjacentEpisodeId = { previous -> getAdjacentEpisodeId(previous) },
+            getEffectiveDefaultStreamSelector = { getEffectiveDefaultStreamSelector() },
+            hasLoadedTracks = { hasLoadedTracks.value },
+            saveCurrentProgress = { saveCurrentEpisodeWatchingProgress() },
+            onCommitEpisode = { switching -> commitSwitchingEpisode(switching) },
+            onEnsureTracksLoaded = { ensureTracksLoadedIfNeeded() },
+            onRestartCompleted = { switching ->
+                // Clear loading flag and stale global start only after the new episode actually restarts
+                // so late time-pos ticks from the outgoing episode cannot overwrite the new episode's progress.
+                updateIsLoadingEpisode(false)
+                session.withSession(Unit) { inst ->
+                    runCatching { inst.setPropertyString("start", "0") }
+                }
+                runPostTransitionWork(switching)
+            },
+            onRecoverViaReplace = { failedEpisodeId ->
+                viewModelScope.launch {
+                    eventChannel.send(Event.ChangeEpisode(episodeId = failedEpisodeId, autoPlay = true))
+                }
+            },
+        )
+    }
 
     @Volatile
     private var pendingPreferredSubIndex: Int? = null
@@ -398,9 +442,8 @@ class PlayerViewModel @JvmOverloads constructor(
     val isLongPressing = MutableStateFlow(false)
 
     // ANZ -->
+    val session = MpvSessionController(mpv)
     val playbackSpeed: kotlinx.coroutines.flow.StateFlow<Float?> = mpv.propFlow<Float>("speed")
-    private val isMpvClosed = AtomicBoolean(false)
-    private val mpvLifecycleLock = Any()
     private val speedChannel = Channel<Float>(Channel.CONFLATED)
     private var highRateVideo = false
     private var isHighSpeedMode = playerPreferences.playerSpeed().get() > HIGH_SPEED_THRESHOLD
@@ -437,7 +480,7 @@ class PlayerViewModel @JvmOverloads constructor(
 
     // ANZ -->
     val presentationState: kotlinx.coroutines.flow.StateFlow<PlayerPresentation> = combine(
-        mutableHandoffState,
+        _handoffState,
         isLoadingEpisode,
         pausedForCache,
         coreIdle,
@@ -445,7 +488,7 @@ class PlayerViewModel @JvmOverloads constructor(
         isSeekingUI,
         paused,
         isStopped,
-        isHandoffSettling,
+        _isHandoffSettling,
     ) { values ->
         val handoff = values[0] as EpisodeHandoff
         val loadingEp = values[1] as Boolean
@@ -536,7 +579,7 @@ class PlayerViewModel @JvmOverloads constructor(
     val subtitleTracks = combine(
         mpv.propFlow<MPVNode>("track-list"),
         _currentVideo,
-        mutableHandoffState,
+        _handoffState,
         _externalSubtitleTracks,
     ) { node, video, handoff, managed ->
         val switchingVideo = (handoff as? EpisodeHandoff.Switching)?.preload?.video
@@ -556,7 +599,7 @@ class PlayerViewModel @JvmOverloads constructor(
     val audioTracks = combine(
         mpv.propFlow<MPVNode>("track-list"),
         _currentVideo,
-        mutableHandoffState,
+        _handoffState,
     ) { node, video, handoff ->
         val switchingVideo = (handoff as? EpisodeHandoff.Switching)?.preload?.video
         val knownUrls = videoTrackUrls(
@@ -674,45 +717,43 @@ class PlayerViewModel @JvmOverloads constructor(
         // ANZ -->
         viewModelScope.launch(Dispatchers.IO) {
             for (targetSpeed in speedChannel) {
-                synchronized(mpvLifecycleLock) {
-                    if (!isMpvClosed.get() && mpv.isInitialized) {
-                        if (targetSpeed > HIGH_SPEED_THRESHOLD) {
-                            if (!isHighSpeedMode) {
-                                isHighSpeedMode = true
-                                if (!highRateVideo && mpv.getPropertyString("hwdec-current") == "no") {
-                                    mpv.setPropertyString("framedrop", "decoder+vo")
-                                }
-                                if (!highRateVideo && decoderPreferences.videoDebanding().get() == Debanding.CPU) {
-                                    mpv.setPropertyString(
-                                        "vf",
-                                        buildVFChain(decoderPreferences, bypassCpuDeband = true),
-                                    )
-                                }
-                                if (!highRateVideo && decoderPreferences.smoothMotion().get()) {
-                                    mpv.setPropertyString("interpolation", "no")
-                                    mpv.setPropertyString("video-sync", "audio")
-                                }
+                session.withSession(Unit) { mpvInst ->
+                    if (targetSpeed > HIGH_SPEED_THRESHOLD) {
+                        if (!isHighSpeedMode) {
+                            isHighSpeedMode = true
+                            if (!highRateVideo && mpvInst.getPropertyString("hwdec-current") == "no") {
+                                mpvInst.setPropertyString("framedrop", "decoder+vo")
                             }
-                            mpv.setPropertyDouble("speed", targetSpeed.toDouble())
-                        } else {
-                            mpv.setPropertyDouble("speed", targetSpeed.toDouble())
-                            if (isHighSpeedMode) {
-                                isHighSpeedMode = false
-                                if (!highRateVideo) mpv.setPropertyString("framedrop", "vo")
-                                if (!highRateVideo && decoderPreferences.videoDebanding().get() == Debanding.CPU) {
-                                    mpv.setPropertyString(
-                                        "vf",
-                                        buildVFChain(decoderPreferences, bypassCpuDeband = false),
-                                    )
-                                }
-                                if (!highRateVideo && decoderPreferences.smoothMotion().get()) {
-                                    mpv.setPropertyString("video-sync", "display-resample")
-                                    mpv.setPropertyString(
-                                        "tscale",
-                                        decoderPreferences.interpolationMode().get().value,
-                                    )
-                                    mpv.setPropertyString("interpolation", "yes")
-                                }
+                            if (!highRateVideo && decoderPreferences.videoDebanding().get() == Debanding.CPU) {
+                                mpvInst.setPropertyString(
+                                    "vf",
+                                    buildVFChain(decoderPreferences, bypassCpuDeband = true),
+                                )
+                            }
+                            if (!highRateVideo && decoderPreferences.smoothMotion().get()) {
+                                mpvInst.setPropertyString("interpolation", "no")
+                                mpvInst.setPropertyString("video-sync", "audio")
+                            }
+                        }
+                        mpvInst.setPropertyDouble("speed", targetSpeed.toDouble())
+                    } else {
+                        mpvInst.setPropertyDouble("speed", targetSpeed.toDouble())
+                        if (isHighSpeedMode) {
+                            isHighSpeedMode = false
+                            mpvInst.setPropertyString("framedrop", "vo")
+                            if (!highRateVideo && decoderPreferences.videoDebanding().get() == Debanding.CPU) {
+                                mpvInst.setPropertyString(
+                                    "vf",
+                                    buildVFChain(decoderPreferences, bypassCpuDeband = false),
+                                )
+                            }
+                            if (!highRateVideo && decoderPreferences.smoothMotion().get()) {
+                                mpvInst.setPropertyString("video-sync", "display-resample")
+                                mpvInst.setPropertyString(
+                                    "tscale",
+                                    decoderPreferences.interpolationMode().get().value,
+                                )
+                                mpvInst.setPropertyString("interpolation", "yes")
                             }
                         }
                     }
@@ -790,7 +831,7 @@ class PlayerViewModel @JvmOverloads constructor(
 
     // ANZ -->
     fun restoreIntroLength() {
-        if (anime == null || !mpv.isInitialized || isMpvClosed.get()) return
+        if (anime == null || !session.isActive) return
         mpv.setPropertyInt("user-data/current-anime/intro-length", getAnimeSkipIntroLength())
     }
     // ANZ <--
@@ -858,7 +899,7 @@ class PlayerViewModel @JvmOverloads constructor(
         if (value) {
             clearLoadedTrackStates()
             // ANZ -->
-            clearHandoffSettleWindow()
+            preloadController.clearHandoffSettleWindow()
             // ANZ <--
         }
         // ANK <--
@@ -1433,27 +1474,63 @@ class PlayerViewModel @JvmOverloads constructor(
     }
 
     // ANZ -->
+    private fun runMpvAsync(block: () -> Unit) {
+        session.runAsync(viewModelScope) { block() }
+    }
+
     fun pauseUnpause() {
         // ANZ -->
-        if (!isMpvActive()) return
-        handlePlayPress(
-            ended = mpv.getPropertyBoolean("eof-reached") == true,
-            changingEpisode = isLoadingEpisode.value || mutableHandoffState.value is EpisodeHandoff.Switching,
-            rewind = { mpv.command("seek", "0", "absolute+exact") },
-            resume = ::unpause,
-            toggle = { mpv.command("cycle", "pause") },
-        )
+        runMpvAsync {
+            handlePlayPress(
+                ended = mpv.getPropertyBoolean("eof-reached") == true,
+                changingEpisode = isLoadingEpisode.value || _handoffState.value is EpisodeHandoff.Switching,
+                rewind = { mpv.command("seek", "0", "absolute+exact") },
+                resume = { mpv.setPropertyBoolean("pause", false) },
+                toggle = { mpv.command("cycle", "pause") },
+            )
+        }
         // ANZ <--
     }
     fun pause() {
-        if (isMpvActive()) mpv.setPropertyBoolean("pause", true)
+        runMpvAsync { mpv.setPropertyBoolean("pause", true) }
     }
     fun unpause() {
-        if (isMpvActive()) mpv.setPropertyBoolean("pause", false)
+        runMpvAsync { mpv.setPropertyBoolean("pause", false) }
+    }
+
+    fun setAudioChannels(channels: eu.kanade.tachiyomi.ui.player.settings.AudioChannels) {
+        runMpvAsync {
+            if (channels == eu.kanade.tachiyomi.ui.player.settings.AudioChannels.ReverseStereo) {
+                mpv.setPropertyString(
+                    eu.kanade.tachiyomi.ui.player.settings.AudioChannels.AutoSafe.property,
+                    eu.kanade.tachiyomi.ui.player.settings.AudioChannels.AutoSafe.value,
+                )
+            } else {
+                mpv.setPropertyString(
+                    eu.kanade.tachiyomi.ui.player.settings.AudioChannels.ReverseStereo.property,
+                    "",
+                )
+            }
+            mpv.setPropertyString(channels.property, channels.value)
+        }
+    }
+
+    fun updateStatsPage(page: Int, wasInternalPage: Boolean) {
+        runMpvAsync {
+            val isInternalPage = page in 1..5
+            if (isInternalPage) {
+                if (!wasInternalPage) {
+                    mpv.command("script-binding", "stats/display-stats-toggle")
+                }
+                mpv.command("script-binding", "stats/display-page-$page")
+            } else if (page == 0 && wasInternalPage) {
+                mpv.command("script-binding", "stats/display-stats-toggle")
+            }
+        }
     }
 
     fun setSpeed(speed: Float) {
-        if (isMpvClosed.get() || !mpv.isInitialized) return
+        if (!session.isActive) return
         speedChannel.trySend(speed)
     }
     // ANZ <--
@@ -1560,15 +1637,16 @@ class PlayerViewModel @JvmOverloads constructor(
 
     // ANZ -->
     fun seekBy(offset: Int, precise: Boolean = false) {
-        if (mpv.isInitialized) {
+        runMpvAsync {
             mpv.command("seek", offset.toString(), if (precise) "relative+exact" else "relative")
         }
     }
 
     fun seekTo(position: Int, precise: Boolean = true) {
-        if (!mpv.isInitialized) return
-        if (position !in 0..(mpv.getPropertyInt("duration") ?: 0)) return
-        mpv.command("seek", position.toString(), if (precise) "absolute" else "absolute+keyframes")
+        runMpvAsync {
+            if (position !in 0..(mpv.getPropertyInt("duration") ?: 0)) return@runMpvAsync
+            mpv.command("seek", position.toString(), if (precise) "absolute" else "absolute+keyframes")
+        }
     }
     // ANZ <--
 
@@ -1587,7 +1665,9 @@ class PlayerViewModel @JvmOverloads constructor(
 
     val maxVolume = audioManager.getMaxVolume()
     fun changeVolumeBy(change: Int) {
-        val mpvVolume = mpv.getPropertyInt("volume")
+        // ANZ -->
+        val mpvVolume = session.withSession(null) { it.getPropertyInt("volume") }
+        // ANZ <--
         if ((volumeBoostCap ?: audioPreferences.volumeBoostCap().get()) > 0 && currentVolume.value == maxVolume) {
             if (mpvVolume == 100 && change < 0) changeVolumeTo(currentVolume.value + change)
             val finalMPVVolume = (mpvVolume?.plus(change))?.coerceAtLeast(100)
@@ -1963,17 +2043,8 @@ class PlayerViewModel @JvmOverloads constructor(
         // closed when the ViewModel itself is cleared, not on every activity destruction
         // (e.g. config changes), otherwise a recreated activity gets a dead MPV instance.
         // ANZ -->
-        if (!isMpvClosed.compareAndSet(false, true)) return
         speedChannel.close()
-        val servers = listOfNotNull(preloadHttpServer, activePreloadHttpServer).distinct()
-        preloadHttpServer = null
-        activePreloadHttpServer = null
-        // Let onDestroy detach observers and the surface before dispatching native destruction.
-        val engine = mpv
-        val lock = mpvLifecycleLock
-        android.os.Handler(android.os.Looper.getMainLooper()).post {
-            releasePlayerResources(lock, engine::close, servers.map { it::stop })
-        }
+        session.destroy(preloadController.detachServers())
         // ANZ <--
         // ANK <--
     }
@@ -2430,8 +2501,7 @@ class PlayerViewModel @JvmOverloads constructor(
         hasPendingVideoFallback.set(false)
         // ANK <--
         // ANZ -->
-        val preloaded = pendingPreloadForReplace
-        pendingPreloadForReplace = null
+        val preloaded = preloadController.consumePendingPreloadForReplace()
         // ANZ <--
 
         _hosterList.update { _ -> hosterList }
@@ -2509,53 +2579,58 @@ class PlayerViewModel @JvmOverloads constructor(
                             _hosterState.updateAt(hosterIdx, hosterState)
 
                             if (hosterState is HosterState.Ready) {
-                                if (hosterIdx == hosterIndex) {
-                                    hosterState.videoList.getOrNull(videoIndex)?.let {
-                                        hasFoundPreferredVideo.set(true)
-                                        val success = loadVideo(source, it, hosterIndex, videoIndex)
-                                        if (!success) {
-                                            hasFoundPreferredVideo.set(false)
-                                        }
-                                    }
-                                }
-
                                 // ANZ -->
-                                if (hosterIndex == -1 && hosterIdx == 0) {
-                                    if (defaultSelector.isNotBlank()) {
-                                        val ranked = DefaultStreamSelector.findRankedInHosters(defaultSelector, listOf(hosterState))
-                                        ranked.firstOrNull()?.let { (_, vIdx) ->
-                                            hosterState.videoList.getOrNull(vIdx)?.let { video ->
-                                                if (hasFoundPreferredVideo.compareAndSet(false, true)) {
-                                                    val success = loadVideo(source, video, hosterIdx, vIdx)
-                                                    if (!success) {
-                                                        hasFoundPreferredVideo.set(false)
-                                                    }
-                                                }
+                                try {
+                                    // ANZ <--
+                                    if (hosterIdx == hosterIndex) {
+                                        hosterState.videoList.getOrNull(videoIndex)?.let {
+                                            hasFoundPreferredVideo.set(true)
+                                            val success = loadVideo(source, it, hosterIndex, videoIndex)
+                                            if (!success) {
+                                                hasFoundPreferredVideo.set(false)
                                             }
                                         }
-                                    } else {
-                                        // ANZ -->
-                                        // Only auto-select during parallel loading if the extension explicitly marked a video as preferred.
-                                        // Otherwise wait for all hosters so HosterLoader.selectBestVideo can respect hoster order.
-                                        val prefIndex = hosterState.videoList.indexOfFirst { it.preferred }
-                                        if (prefIndex != -1) {
-                                            if (hasFoundPreferredVideo.compareAndSet(false, true)) {
-                                                if (selectedHosterVideoIndex.value == Pair(-1, -1)) {
-                                                    val success =
-                                                        loadVideo(
-                                                            source,
-                                                            hosterState.videoList[prefIndex],
-                                                            hosterIdx,
-                                                            prefIndex,
-                                                        )
-                                                    if (!success) {
-                                                        hasFoundPreferredVideo.set(false)
-                                                    }
-                                                }
-                                            }
-                                        }
-                                        // ANZ <--
                                     }
+
+                                    // ANZ -->
+                                    if (hosterIndex == -1) {
+                                        if (defaultSelector.isNotBlank()) {
+                                            val ranked = DefaultStreamSelector.findRankedInHosters(defaultSelector, listOf(hosterState))
+                                            ranked.firstOrNull()?.let { (_, vIdx) ->
+                                                hosterState.videoList.getOrNull(vIdx)?.let { video ->
+                                                    if (hasFoundPreferredVideo.compareAndSet(false, true)) {
+                                                        val success = loadVideo(source, video, hosterIdx, vIdx)
+                                                        if (!success) {
+                                                            hasFoundPreferredVideo.set(false)
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        } else {
+                                            // Only auto-select during parallel loading if the extension explicitly marked a video as preferred.
+                                            // Otherwise wait for all hosters so HosterLoader.selectBestVideo can respect hoster order.
+                                            val prefIndex = hosterState.videoList.indexOfFirst { it.preferred }
+                                            if (prefIndex != -1) {
+                                                if (hasFoundPreferredVideo.compareAndSet(false, true)) {
+                                                    if (selectedHosterVideoIndex.value == Pair(-1, -1)) {
+                                                        val success =
+                                                            loadVideo(
+                                                                source,
+                                                                hosterState.videoList[prefIndex],
+                                                                hosterIdx,
+                                                                prefIndex,
+                                                            )
+                                                        if (!success) {
+                                                            hasFoundPreferredVideo.set(false)
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                    // ANZ -->
+                                } catch (e: ExceptionWithStringResource) {
+                                    eventChannel.send(Event.SetVideoLoadError(e))
                                 }
                                 // ANZ <--
                             }
@@ -2568,15 +2643,19 @@ class PlayerViewModel @JvmOverloads constructor(
 
                     if (hasFoundPreferredVideo.compareAndSet(false, true)) {
                         // ANZ -->
-                        val (hosterIdx, videoIdx) = HosterLoader.selectBestVideo(hosterState.value, defaultSelector)
-                        // ANZ <--
-                        if (hosterIdx == -1) {
-                            throw ExceptionWithStringResource("No available videos", MR.strings.no_available_videos)
+                        try {
+                            val (hosterIdx, videoIdx) = HosterLoader.selectBestVideo(hosterState.value, defaultSelector)
+                            if (hosterIdx == -1) {
+                                throw ExceptionWithStringResource("No available videos", MR.strings.no_available_videos)
+                            }
+
+                            val video = (hosterState.value[hosterIdx] as HosterState.Ready).videoList[videoIdx]
+
+                            loadVideo(source, video, hosterIdx, videoIdx)
+                        } catch (e: ExceptionWithStringResource) {
+                            eventChannel.send(Event.SetVideoLoadError(e))
                         }
-
-                        val video = (hosterState.value[hosterIdx] as HosterState.Ready).videoList[videoIdx]
-
-                        loadVideo(source, video, hosterIdx, videoIdx)
+                        // ANZ <--
                     }
 
                     // ANK --> Nothing left to wait for; resolve any postponed selection
@@ -2598,9 +2677,11 @@ class PlayerViewModel @JvmOverloads constructor(
     }
 
     fun setCurrentVideoError() {
+        // ANZ -->
         val (hosterIdx, videoIdx) = selectedHosterVideoIndex.value
-        val currentHosterState = (hosterState.value[hosterIdx] as? HosterState.Ready) ?: return
-        val currentVideo = currentHosterState.videoList[videoIdx]
+        val currentHosterState = (hosterState.value.getOrNull(hosterIdx) as? HosterState.Ready) ?: return
+        val currentVideo = currentHosterState.videoList.getOrNull(videoIdx) ?: return
+        // ANZ <--
 
         _hosterState.updateAt(
             hosterIdx,
@@ -2676,7 +2757,12 @@ class PlayerViewModel @JvmOverloads constructor(
                     selectedHosterState.getChangedAt(videoIndex, video, Video.State.ERROR),
                 )
 
-                val (newHosterIdx, newVideoIdx) = HosterLoader.selectBestVideo(hosterState.value)
+                // ANZ -->
+                val (newHosterIdx, newVideoIdx) = HosterLoader.selectBestVideo(
+                    hosterState.value,
+                    getEffectiveDefaultStreamSelector(),
+                )
+                // ANZ <--
                 if (newHosterIdx == -1) {
                     if (_hosterState.value.any { it is HosterState.Loading }) {
                         _selectedHosterVideoIndex.update { _ -> Pair(-1, -1) }
@@ -2801,25 +2887,7 @@ class PlayerViewModel @JvmOverloads constructor(
         val chosenEpisode = currentPlaylist.value.firstOrNull { ep -> ep.id == episodeId } ?: return null
 
         // ANZ -->
-        val matchedPreload = takePreloadForReplace(episodeId)
-        if (matchedPreload == null && mutableHandoffState.value is EpisodeHandoff.Ready) {
-            clearPreload(clearMpvPlaylist = true)
-        } else {
-            preloadJob?.cancel()
-            preloadJob = null
-            if (matchedPreload != null) {
-                stopActivePreloadHttpServer()
-                activePreloadHttpServer = preloadHttpServer
-                preloadHttpServer = null
-            } else {
-                stopPreloadHttpServer()
-            }
-            if (mutableHandoffState.value !is EpisodeHandoff.Recovering) {
-                mutableHandoffState.value = EpisodeHandoff.Idle
-            }
-        }
-        pendingPreloadForReplace = matchedPreload
-        prefetchedEpisodeId = null
+        val matchedPreload = preloadController.prepareForEpisodeLoad(episodeId)
         // ANZ <--
 
         _currentEpisode.update { _ -> chosenEpisode }
@@ -2852,6 +2920,9 @@ class PlayerViewModel @JvmOverloads constructor(
 
                 this@PlayerViewModel.episodeId = currentEpisode.id!!
             } catch (e: Exception) {
+                // ANZ -->
+                if (e is CancellationException) throw e
+                // ANZ <--
                 logcat(LogPriority.ERROR, e) { e.message ?: "Error getting links" }
             }
 
@@ -2953,7 +3024,7 @@ class PlayerViewModel @JvmOverloads constructor(
             downloadNextEpisodes()
         }
 
-        handleNextEpisodePreloadTick(
+        preloadController.onTick(
             progress = seconds.toDouble() / totalSeconds,
             remainingSeconds = (totalSeconds - seconds) / 1000.0,
         )
@@ -2961,140 +3032,32 @@ class PlayerViewModel @JvmOverloads constructor(
     }
 
     // ANZ -->
-    private val _nextEpisodeState = MutableStateFlow(PreloadState.None)
-    val nextEpisodeState = _nextEpisodeState.asStateFlow()
+    // ANZ -->
+    fun stopActivePreloadHttpServer() = preloadController.stopActivePreloadHttpServer()
 
-    private var metadataOnlyPreload: PreloadedEpisodeData? = null
-    private var pendingPreloadForReplace: PreloadedEpisodeData? = null
-    private var preloadJob: Job? = null
-    private var prefetchedEpisodeId: Long? = null
-    private var lastPreloadFailAtMs: Long = 0L
-
-    private var playlistNextFailedRecoveryUsed: Boolean = false
-    private var pendingPostTransitionSwitching: EpisodeHandoff.Switching? = null
-
-    private var preloadHttpServer: HttpServer? = null
-    private var activePreloadHttpServer: HttpServer? = null
-
-    private fun stopPreloadHttpServer() {
-        val server = preloadHttpServer
-        preloadHttpServer = null
-        if (server != null) {
-            viewModelScope.launchIO {
-                runCatching { server.stop() }
-            }
-        }
-    }
-
-    fun stopActivePreloadHttpServer() {
-        val server = activePreloadHttpServer
-        activePreloadHttpServer = null
-        if (server != null) {
-            viewModelScope.launchIO {
-                runCatching { server.stop() }
-            }
-        }
-    }
-
-    private fun isMpvActive(): Boolean = !isMpvClosed.get() && mpv.isInitialized
+    private fun isMpvActive(): Boolean = session.isActive
 
     private fun safeMpvCommand(vararg args: String) {
-        if (isMpvActive()) {
-            runCatching { mpv.command(*args) }
-        }
+        session.command(*args)
     }
 
     private fun safeMpvCommandNode(vararg args: String): MPVNode? {
-        if (!isMpvActive()) return null
-        return runCatching { mpv.commandNode(*args) }.getOrNull()
+        return session.commandNode(*args)
     }
 
-    private fun takePreloadForReplace(targetEpisodeId: Long?): PreloadedEpisodeData? {
-        val ready = mutableHandoffState.value as? EpisodeHandoff.Ready
-        val preload = ready?.preload ?: metadataOnlyPreload
-        metadataOnlyPreload = null
-        if (ready != null) {
-            mutableHandoffState.value = EpisodeHandoff.Idle
-        }
-        _nextEpisodeState.value = PreloadState.None
-        if (targetEpisodeId == null || preload == null || preload.episodeId != targetEpisodeId) {
-            return null
-        }
-        return preload
-    }
+    fun clearPreload(clearMpvPlaylist: Boolean = true) = preloadController.clearPreload(clearMpvPlaylist)
 
-    private fun startHandoffSettleWindow() {
-        isHandoffSettling.value = true
-        val job = viewModelScope.launch {
-            withTimeoutOrNull(HANDOFF_SETTLE_MAX_MS) {
-                combine(coreIdle, seeking, pausedForCache) { idle, isSeek, pfc ->
-                    idle == false && isSeek == false && pfc == false
-                }.first { it }
-            }
-            isHandoffSettling.value = false
-        }
-        handoffSettleJob.getAndSet(job)?.cancel()
-    }
+    fun consumePreparedHandoffFileLoaded(): Boolean = preloadController.consumePreparedHandoffFileLoaded()
 
-    private fun clearHandoffSettleWindow() {
-        handoffSettleJob.getAndSet(null)?.cancel()
-        isHandoffSettling.value = false
-    }
+    fun onMpvStartFile(playlistEntryId: Long?): Boolean = preloadController.onMpvStartFile(playlistEntryId)
 
-    fun clearPreload(clearMpvPlaylist: Boolean = true) {
-        preloadJob?.cancel()
-        preloadJob = null
-        val wasAppended = mutableHandoffState.value is EpisodeHandoff.Ready ||
-            mutableHandoffState.value is EpisodeHandoff.Switching
-        metadataOnlyPreload = null
-        clearHandoffSettleWindow()
-        mutableHandoffState.value = EpisodeHandoff.Idle
-        prefetchedEpisodeId = null
-        pendingPreparedFileLoadedEntryId.set(null)
-        pendingPostTransitionSwitching = null
-        _nextEpisodeState.value = PreloadState.None
-        stopPreloadHttpServer()
-        if (clearMpvPlaylist && wasAppended) {
-            safeMpvCommand("playlist-clear")
-        }
-    }
+    fun onMpvPlaybackRestart() = preloadController.onMpvPlaybackRestart()
 
-    fun consumePreparedHandoffFileLoaded(): Boolean {
-        val switching = mutableHandoffState.value as? EpisodeHandoff.Switching
-        if (switching != null) {
-            commitSwitchingEpisode(switching)
-        }
-        val entryId = pendingPreparedFileLoadedEntryId.getAndSet(null) ?: return false
-        logcat { "Preload: Consumed prepared handoff file-loaded for playlistEntryId=$entryId" }
-        return true
-    }
+    fun tryRecoverPlaylistNextError(playlistEntryId: Long? = null): Boolean =
+        preloadController.tryRecoverPlaylistNextError(playlistEntryId)
 
-    fun onMpvStartFile(playlistEntryId: Long?): Boolean {
-        val switching = mutableHandoffState.value as? EpisodeHandoff.Switching ?: return false
-        if (playlistEntryId != null && playlistEntryId != switching.playlistEntryId) {
-            return false
-        }
-        pendingPreparedFileLoadedEntryId.set(switching.playlistEntryId)
-        commitSwitchingEpisode(switching)
-        return true
-    }
-
-    fun onMpvPlaybackRestart() {
-        val switching = (mutableHandoffState.value as? EpisodeHandoff.Switching)
-            ?: pendingPostTransitionSwitching
-            ?: return
-        commitSwitchingEpisode(switching)
-        pendingPreparedFileLoadedEntryId.set(null)
-        startHandoffSettleWindow()
-        mutableHandoffState.value = EpisodeHandoff.Idle
-        pendingPostTransitionSwitching = null
-        if (!hasLoadedTracks.value) {
-            viewModelScope.launchIO {
-                ensureTracksLoadedIfNeeded()
-            }
-        }
-        runPostTransitionWork(switching)
-    }
+    fun tryPlaylistNextHandoff(targetEpisodeId: Long?): Boolean =
+        preloadController.tryPlaylistNextHandoff(targetEpisodeId)
 
     private fun commitSwitchingEpisode(switching: EpisodeHandoff.Switching) {
         if (this.episodeId == switching.episodeId && _currentVideo.value == switching.preload.video) {
@@ -3102,19 +3065,20 @@ class PlayerViewModel @JvmOverloads constructor(
         }
         val preload = switching.preload
         val chosenEpisode = switching.targetEpisode
-        val source = switching.source
 
-        stopActivePreloadHttpServer()
-        activePreloadHttpServer = preloadHttpServer
-        preloadHttpServer = null
+        preloadController.promotePreloadHttpServer()
 
-        updateIsLoadingEpisode(false)
+        // Keep isLoadingEpisode true until onMpvPlaybackRestart() so outgoing time-pos ticks
+        // between START_FILE and PLAYBACK_RESTART cannot corrupt the new episode's saved position.
         updateIsLoadingHosters(false)
         cancelHosterVideoLinksJob()
         isLoading.update { _ -> false }
         setIsStopped(false)
         // keep-open=always sets pause=yes on eof-reached; resume playback for the new episode
         unpause()
+
+        val preservePos = playerPreferences.preserveWatchingPosition().get()
+        episodePosition = if (chosenEpisode.seen && !preservePos) 0L else chosenEpisode.last_second_seen
 
         _currentEpisode.update { _ -> chosenEpisode }
         hasTriggeredWatching = false
@@ -3135,17 +3099,12 @@ class PlayerViewModel @JvmOverloads constructor(
         _currentVideo.update { _ -> preload.video }
         this.episodeId = switching.episodeId
 
-        // ANZ -->
         // Reset track state so the incoming episode follows the same onTracksLoaded() contract
         // as normal loadFile() without selecting against a stale outgoing track-list at START_FILE.
-        // Heavy background work (thumbnails, remaining hosters) is deferred until playback
-        // restarts after the transition completes; unselected external tracks stay lazy on tap.
         clearTracks()
-        pendingPostTransitionSwitching = switching
-        // ANZ <--
+        preloadController.markPostTransitionSwitching(switching)
     }
 
-    // ANZ -->
     private fun runPostTransitionWork(switching: EpisodeHandoff.Switching) {
         val preload = switching.preload
         val source = switching.source
@@ -3176,285 +3135,6 @@ class PlayerViewModel @JvmOverloads constructor(
             }
         }
     }
-    // ANZ <--
-
-    fun tryRecoverPlaylistNextError(playlistEntryId: Long? = null): Boolean {
-        val state = mutableHandoffState.value
-        if (state is EpisodeHandoff.Ready && playlistEntryId != null && state.playlistEntryId == playlistEntryId) {
-            logcat(LogPriority.WARN) {
-                "Preload: Prefetched entry failed in background (entryId=$playlistEntryId); clearing Ready state"
-            }
-            clearPreload(clearMpvPlaylist = true)
-            return true
-        }
-
-        val switching = state as? EpisodeHandoff.Switching ?: return false
-        if (playlistEntryId != null && playlistEntryId != switching.playlistEntryId) return false
-        if (playlistNextFailedRecoveryUsed) return false
-        if (!playerPreferences.preloadNextEpisode().get()) return false
-
-        val failedEpisodeId = switching.episodeId
-        playlistNextFailedRecoveryUsed = true
-        pendingPreparedFileLoadedEntryId.set(null)
-        clearHandoffSettleWindow()
-        metadataOnlyPreload = null
-        mutableHandoffState.value = EpisodeHandoff.Recovering(failedEpisodeId, "playlist-next error")
-        prefetchedEpisodeId = null
-        _nextEpisodeState.value = PreloadState.None
-        stopPreloadHttpServer()
-        safeMpvCommand("playlist-clear")
-        logcat(LogPriority.WARN) {
-            "Preload: playlist-next failed (entryId=$playlistEntryId); recovering via fresh replace for episode=$failedEpisodeId"
-        }
-        viewModelScope.launch {
-            eventChannel.send(Event.ChangeEpisode(episodeId = failedEpisodeId, autoPlay = true))
-        }
-        return true
-    }
-
-    fun tryPlaylistNextHandoff(targetEpisodeId: Long?): Boolean {
-        if (targetEpisodeId == null) return false
-        val ready = mutableHandoffState.value as? EpisodeHandoff.Ready ?: return false
-        if (ready.episodeId != targetEpisodeId || ready.preload.video == null) {
-            return false
-        }
-
-        val anime = currentAnime.value ?: return false
-        val chosenEpisode = currentPlaylist.value.firstOrNull { it.id == targetEpisodeId } ?: return false
-        if (!isMpvActive()) return false
-
-        // Persist outgoing episode's final watch progress before switching
-        saveCurrentEpisodeWatchingProgress()
-
-        metadataOnlyPreload = null
-        pendingPreloadForReplace = null
-        prefetchedEpisodeId = null
-        pendingPreparedFileLoadedEntryId.set(ready.playlistEntryId)
-        pendingPostTransitionSwitching = null
-        _nextEpisodeState.value = PreloadState.None
-        playlistNextFailedRecoveryUsed = false
-
-        mutableHandoffState.value = EpisodeHandoff.Switching(
-            episodeId = targetEpisodeId,
-            playlistEntryId = ready.playlistEntryId,
-            preload = ready.preload,
-            targetEpisode = chosenEpisode,
-            source = currentSource.value,
-            startedAtMs = SystemClock.elapsedRealtime(),
-        )
-
-        logcat {
-            "Preload: Instant playlist-next handoff to episode=${chosenEpisode.name} (${anime.title}, entryId=${ready.playlistEntryId})"
-        }
-        safeMpvCommand("playlist-next")
-        return true
-    }
-
-    private fun handleNextEpisodePreloadTick(progress: Double, remainingSeconds: Double) {
-        if (!playerPreferences.preloadNextEpisode().get()) return
-
-        val isWithinLeadWindow = progress > PRELOAD_LEAD_PROGRESS || remainingSeconds <= PRELOAD_LEAD_SECONDS
-        if (!isWithinLeadWindow || !isMpvActive() || mpv.getPropertyBoolean("pause") == true) return
-
-        val nextEpisodeId = getAdjacentEpisodeId(previous = false)
-        if (nextEpisodeId == -1L) {
-            if (_nextEpisodeState.value != PreloadState.Unavailable) {
-                _nextEpisodeState.value = PreloadState.Unavailable
-            }
-            return
-        }
-
-        if (prefetchedEpisodeId == nextEpisodeId || preloadJob?.isActive == true) return
-        if (_nextEpisodeState.value == PreloadState.Failed &&
-            SystemClock.elapsedRealtime() - lastPreloadFailAtMs < PRELOAD_RETRY_BACKOFF_MS
-        ) {
-            return
-        }
-
-        preloadNextEpisode(nextEpisodeId)
-    }
-
-    private fun preloadNextEpisode(nextEpisodeId: Long) {
-        val anime = currentAnime.value ?: return
-        val nextEpisode = currentPlaylist.value.firstOrNull { it.id == nextEpisodeId } ?: return
-        val source = sourceManager.getOrStub(anime.source)
-
-        prefetchedEpisodeId = nextEpisodeId
-        mutableHandoffState.value = EpisodeHandoff.Preparing(nextEpisodeId)
-        _nextEpisodeState.value = PreloadState.MetadataLoading
-
-        preloadJob = viewModelScope.launchIO {
-            try {
-                logcat { "Preload: Fetching hosters for next episode=${nextEpisode.name}" }
-                val hosterList = EpisodeLoader.getHosters(
-                    nextEpisode.toDomainEpisode()!!,
-                    anime,
-                    source,
-                )
-                if (hosterList.isEmpty()) {
-                    mutableHandoffState.value = EpisodeHandoff.Idle
-                    _nextEpisodeState.value = PreloadState.Unavailable
-                    return@launchIO
-                }
-
-                var resolvedStates: List<HosterState>? = null
-                var resolvedVideo: Video? = null
-                var resolvedHosterIdx = -1
-                var resolvedVideoIdx = -1
-                var playlistEntryId: Long? = null
-
-                run {
-                    _nextEpisodeState.value = PreloadState.PreloadingBuffer
-                    val mutableStates = hosterList.map { hoster ->
-                        when {
-                            hoster.lazy -> HosterState.Idle(hoster.hosterName)
-                            hoster.videoList == null -> HosterState.Loading(hoster.hosterName)
-                            else -> {
-                                val videos = hoster.videoList!!
-                                HosterState.Ready(hoster.hosterName, videos, List(videos.size) { Video.State.QUEUE })
-                            }
-                        }
-                    }.toMutableList()
-
-                    // Resolve hosters sequentially (preferred/active hoster first) and stop once a playable
-                    // video is found so Cloudflare-protected extensions don't burst concurrent WebView fetches.
-                    val activeHosterName = currentHosterList
-                        ?.getOrNull(selectedHosterVideoIndex.value.first)
-                        ?.hosterName
-                    val candidateIndices = buildList {
-                        if (activeHosterName != null) {
-                            val matchIdx = hosterList.indexOfFirst {
-                                it.hosterName.equals(activeHosterName, ignoreCase = true)
-                            }
-                            if (matchIdx >= 0) add(matchIdx)
-                        }
-                        hosterList.indices.forEach { idx ->
-                            if (idx !in this && !hosterList[idx].lazy) add(idx)
-                        }
-                    }
-
-                    val defaultSelector = getEffectiveDefaultStreamSelector()
-                    for (idx in candidateIndices) {
-                        val state = (mutableStates[idx] as? HosterState.Ready)
-                            ?: EpisodeLoader.loadHosterVideos(source, hosterList[idx]).also {
-                                mutableStates[idx] = it
-                            }
-                        if (state !is HosterState.Ready) continue
-
-                        val (localHIdx, vIdx) = HosterLoader.selectBestVideo(listOf(state), defaultSelector)
-                        if (localHIdx < 0 || vIdx < 0) continue
-
-                        val candidate = state.videoList.getOrNull(vIdx) ?: continue
-                        val resolved = HosterLoader.getResolvedVideo(source, candidate)
-                        if (resolved != null && resolved.videoUrl.isNotBlank()) {
-                            resolvedVideo = resolved
-                            resolvedHosterIdx = idx
-                            resolvedVideoIdx = vIdx
-                            mutableStates[idx] = state.getChangedAt(vIdx, resolved, Video.State.READY)
-                            break
-                        }
-                    }
-                    resolvedStates = mutableStates
-                }
-
-                if (resolvedVideo != null) {
-                    if (resolvedVideo.usesHttpServer()) {
-                        val httpSource = source as? AnimeHttpSource
-                        val server = httpSource?.let {
-                            runCatching { it.createHttpServer()?.also { s -> s.start() } }.getOrNull()
-                        }
-                        val port = server?.listeningPort ?: 0
-                        if (server != null && port > 0) {
-                            stopPreloadHttpServer()
-                            preloadHttpServer = server
-                            resolvedVideo = resolvedVideo.copyHttpServer(port)
-                        } else {
-                            runCatching { server?.stop() }
-                        }
-                    }
-                    val preservePos = playerPreferences.preserveWatchingPosition().get()
-                    val startMs = if (nextEpisode.seen && !preservePos) 0L else nextEpisode.last_second_seen
-                    val resolvedUrl = resolvedVideo.videoUrl.toUri().resolveUri(context) ?: resolvedVideo.videoUrl
-                    if (canAppendToMpv(resolvedVideo)) {
-                        // ANZ -->
-                        val saved = savedSubtitleTracks(nextEpisodeId).firstOrNull()
-                        val preferredExternalSub = saved?.let { VideoTrack.External(it, 0) } ?: resolvedVideo.subtitleTracks
-                            .distinctBy { it.url }
-                            .mapIndexed { idx, track -> VideoTrack.External(track, idx) }
-                            .takeIf { it.isNotEmpty() }
-                            ?.let { trackSelect.getPreferredTrackIndex(it, subtitle = true) as? VideoTrack.External }
-                        // ANZ <--
-                        val preferredExternalAudio = resolvedVideo.audioTracks
-                            .distinctBy { it.url }
-                            .mapIndexed { idx, track -> VideoTrack.External(track, idx) }
-                            .takeIf { it.isNotEmpty() }
-                            ?.let { trackSelect.getPreferredTrackIndex(it, subtitle = false) as? VideoTrack.External }
-
-                        val appendOptions = buildAppendMpvOptions(
-                            context = context,
-                            resolvedUrl = resolvedUrl,
-                            video = resolvedVideo,
-                            source = source,
-                            startSeconds = startMs / MS_PER_SECOND,
-                            sid = "auto",
-                            aid = "auto",
-                            alang = trackSelect.toMpvLangCodes(audioPreferences.preferredAudioLanguages().get()),
-                            slang = trackSelect.toMpvLangCodes(subtitlePreferences.preferredSubLanguages().get()),
-                            preferredSubtitleUrl = preferredExternalSub?.data?.url,
-                            preferredAudioUrl = preferredExternalAudio?.data?.url,
-                        )
-                        val resultNode = safeMpvCommandNode("loadfile", resolvedUrl, "append", "-1", appendOptions)
-                        playlistEntryId = resultNode?.get("playlist_entry_id")?.asInt()?.takeIf { it > 0L }
-                        logcat {
-                            "Preload: Appended next episode to mpv prefetch playlist (entryId=$playlistEntryId, start=${startMs / MS_PER_SECOND}s)"
-                        }
-                    }
-                }
-
-                val preloadData = PreloadedEpisodeData(
-                    episodeId = nextEpisodeId,
-                    hosterList = hosterList,
-                    hosterStates = resolvedStates,
-                    video = resolvedVideo,
-                    hosterIndex = resolvedHosterIdx,
-                    videoIndex = resolvedVideoIdx,
-                )
-                if (playlistEntryId != null) {
-                    metadataOnlyPreload = null
-                    mutableHandoffState.value = EpisodeHandoff.Ready(
-                        episodeId = nextEpisodeId,
-                        playlistEntryId = playlistEntryId,
-                        preload = preloadData,
-                    )
-                    _nextEpisodeState.value = PreloadState.BufferReady
-                } else {
-                    metadataOnlyPreload = preloadData
-                    mutableHandoffState.value = EpisodeHandoff.Idle
-                    _nextEpisodeState.value = if (resolvedVideo != null) {
-                        PreloadState.MetadataReady
-                    } else {
-                        PreloadState.Unavailable
-                    }
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                logcat(LogPriority.WARN, e) { "Preload: Failed for episode=$nextEpisodeId" }
-                lastPreloadFailAtMs = SystemClock.elapsedRealtime()
-                prefetchedEpisodeId = null
-                mutableHandoffState.value = EpisodeHandoff.Idle
-                _nextEpisodeState.value = PreloadState.Failed
-            }
-        }
-    }
-
-    private fun isTorrentUrl(url: String): Boolean =
-        url.startsWith(TorrentServerUtils.hostUrl) ||
-            url.startsWith("magnet") ||
-            url.endsWith(".torrent")
-
-    private fun canAppendToMpv(next: Video): Boolean =
-        next.videoUrl.isNotBlank() && !isTorrentUrl(next.videoUrl)
     // ANZ <--
 
     private fun updateEpisodeProgressOnComplete(currentEp: Episode) {
@@ -3982,11 +3662,9 @@ class PlayerViewModel @JvmOverloads constructor(
 
     // ANZ -->
     fun updatePlaybackLoad() {
-        if (isMpvClosed.get()) return
-        synchronized(mpvLifecycleLock) {
-            if (isMpvClosed.get() || !mpv.isInitialized) return
+        session.withSession(Unit) { mpv ->
             val highRate = mpv.isHighRateVideo()
-            if (highRate == highRateVideo) return
+            if (highRate == highRateVideo) return@withSession
             highRateVideo = highRate
             if (!isHighSpeedMode || highRate) mpv.setPropertyString("framedrop", "vo")
             // A format conversion can force MediaCodec frames back through CPU memory.
@@ -4226,11 +3904,6 @@ class PlayerViewModel @JvmOverloads constructor(
 private const val PROGRESS_SAVE_INTERVAL_MS = 5_000L
 private const val DOWNLOAD_CHECK_INTERVAL_MS = 10_000L
 private const val MAX_CACHED_THUMBNAIL_TILES = 12
-private const val PRELOAD_RETRY_BACKOFF_MS = 60_000L
-private const val HANDOFF_SETTLE_MAX_MS = 1_000L
-private const val PRELOAD_LEAD_PROGRESS = 0.75
-private const val PRELOAD_LEAD_SECONDS = 180.0
-private const val MS_PER_SECOND = 1000F
 // ANZ <--
 
 private val FONT_EXTENSION_REGEX = Regex($$""".*\.[ot]tf$""")

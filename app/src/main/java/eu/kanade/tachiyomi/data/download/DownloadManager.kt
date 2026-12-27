@@ -192,9 +192,8 @@ class DownloadManager(
     fun clearQueue() {
         // ANZ -->
         generationTracker.invalidateAll()
-        // ANZ <--
         downloader.clearQueue()
-        downloader.stop()
+        // ANZ <--
     }
 
     /**

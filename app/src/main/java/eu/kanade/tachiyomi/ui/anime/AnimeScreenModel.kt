@@ -1758,6 +1758,9 @@ class AnimeScreenModel(
     }
 
     fun markEpisodesSeen(episodes: List<Episode>, seen: Boolean) {
+        // ANZ -->
+        if (episodes.isEmpty()) return
+        // ANZ <--
         val anime = successState?.anime ?: return
         toggleAllSelection(false)
         screenModelScope.launchIO {

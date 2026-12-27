@@ -129,7 +129,11 @@ data class SourceSearchScreen(
         ) { paddingValues ->
             val pagingFlow by screenModel.animePagerFlowFlow.collectAsState()
             val openMigrateDialog: (Anime) -> Unit = {
-                screenModel.setDialog(BrowseSourceScreenModel.Dialog.Migrate(newAnime = it, oldAnime = oldAnime))
+                // ANZ -->
+                if (oldAnime != null) {
+                    screenModel.setDialog(BrowseSourceScreenModel.Dialog.Migrate(newAnime = it, oldAnime = oldAnime))
+                }
+                // ANZ <--
             }
             BrowseSourceContent(
                 source = screenModel.source,
@@ -204,20 +208,24 @@ data class SourceSearchScreen(
                 )
             }
             is BrowseSourceScreenModel.Dialog.Migrate -> {
-                MigrateDialog(
-                    oldAnime = oldAnime,
-                    newAnime = dialog.newAnime,
-                    screenModel = rememberScreenModel { MigrateDialogScreenModel(oldAnime.id) },
-                    onDismissRequest = onDismissRequest,
-                    onClickTitle = { navigator.push(AnimeScreen(dialog.newAnime.id)) },
-                    onPopScreen = {
-                        scope.launch {
-                            navigator.popUntilRoot()
-                            HomeScreen.openTab(HomeScreen.HomeTab.Browse())
-                            navigator.push(AnimeScreen(dialog.newAnime.id))
-                        }
-                    },
-                )
+                // ANZ -->
+                if (oldAnime != null) {
+                    MigrateDialog(
+                        oldAnime = oldAnime,
+                        newAnime = dialog.newAnime,
+                        screenModel = rememberScreenModel { MigrateDialogScreenModel(oldAnime.id) },
+                        onDismissRequest = onDismissRequest,
+                        onClickTitle = { navigator.push(AnimeScreen(dialog.newAnime.id)) },
+                        onPopScreen = {
+                            scope.launch {
+                                navigator.popUntilRoot()
+                                HomeScreen.openTab(HomeScreen.HomeTab.Browse())
+                                navigator.push(AnimeScreen(dialog.newAnime.id))
+                            }
+                        },
+                    )
+                }
+                // ANZ <--
             }
             else -> {}
         }

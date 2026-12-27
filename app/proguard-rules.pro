@@ -57,6 +57,10 @@
 -keep class eu.kanade.tachiyomi.torrentutils.** { public protected *; }
 
 # ANZ -->
+# Shizuku UserService (instantiated reflectively in Shizuku's remote process)
+-keep class eu.kanade.tachiyomi.shizuku.ShellInterface { *; }
+-keep class eu.kanade.tachiyomi.shizuku.IShellInterface** { *; }
+
 # Discord Social SDK (AAR + JNI bridge callbacks)
 -keep class com.discord.socialsdk.** { *; }
 -keepclassmembers class eu.kanade.tachiyomi.data.connections.discord.DiscordSocialSdk { *; }
@@ -164,9 +168,6 @@
 # XmlUtil
 -keep public enum nl.adaptivity.xmlutil.EventType { *; }
 
-# Firebase
--keep class com.google.firebase.installations.** { *; }
--keep interface com.google.firebase.installations.** { *; }
 
 # Google Drive
 -keep class com.google.api.services.** { *; }
@@ -199,12 +200,8 @@
 # === RxBinding
 -dontwarn com.google.auto.value.AutoValue
 
-# === Crashlytics
 -keepattributes *Annotation*
 -keepattributes SourceFile,LineNumberTable
--keep class com.crashlytics.** { *; }
--dontwarn com.crashlytics.**
--keep class com.google.firebase.crashlytics.** { *; }
 -keep public class * extends java.lang.Exception  # Optional: Keep custom exceptions.
 
 # === Humanize + Guava: https://github.com/google/guava/wiki/UsingProGuardWithGuava

@@ -38,7 +38,8 @@ open /* SY <-- */ class NetworkHelper(
      * Mimics 1DM+/ADM by allowing many concurrent connections to the same host.
      */
     val downloadClient: OkHttpClient by lazy {
-        client.newBuilder()
+        // ANZ -->
+        val builder = client.newBuilder()
             .dispatcher(
                 Dispatcher().apply {
                     maxRequests = 512 // Increased from 256
@@ -51,7 +52,10 @@ open /* SY <-- */ class NetworkHelper(
             // and forces the retry loop to resume from the last byte.
             .callTimeout(0, TimeUnit.MILLISECONDS)
             .retryOnConnectionFailure(true)
-            .build()
+        // Binary/manifest workers must not spawn blocking Cloudflare WebViews on 403/503 bursts.
+        builder.interceptors().removeAll { it is CloudflareInterceptor }
+        builder.build()
+        // ANZ <--
     }
 
     /**
@@ -80,11 +84,15 @@ open /* SY <-- */ class NetworkHelper(
             .retryOnConnectionFailure(true)
             .dispatcher(
                 Dispatcher().apply {
-                    maxRequests = 128
-                    maxRequestsPerHost = 32
+                    // ANZ -->
+                    maxRequests = 64
+                    maxRequestsPerHost = 16
+                    // ANZ <--
                 },
             )
-            .connectionPool(ConnectionPool(64, 5, TimeUnit.MINUTES))
+            // ANZ -->
+            .connectionPool(ConnectionPool(32, 5, TimeUnit.MINUTES))
+            // ANZ <--
             .cookieJar(cookieJar)
             // KMK -->
             .connectTimeout(connectTimeout, TimeUnit.SECONDS)

@@ -54,9 +54,17 @@ class AniyomiMPVView(context: Context, attributes: AttributeSet?) : BaseMPVView(
     private val gesturePreferences: GesturePreferences by injectLazy()
     private val networkPreferences: NetworkPreferences by injectLazy()
 
-    var isExiting = false
-
     // ANZ -->
+    private var sessionController: MpvSessionController? = null
+    private var localIsExiting: Boolean = false
+
+    var isExiting: Boolean
+        get() = sessionController?.isExiting ?: localIsExiting
+        set(value) {
+            localIsExiting = value
+            sessionController?.isExiting = value
+        }
+
     private var pendingSurfaceFrameRate: Float? = null
 
     fun applySurfaceFrameRate(targetFps: Float) {
@@ -81,11 +89,38 @@ class AniyomiMPVView(context: Context, attributes: AttributeSet?) : BaseMPVView(
     }
 
     override fun surfaceCreated(holder: SurfaceHolder) {
-        super.surfaceCreated(holder)
-        pendingSurfaceFrameRate?.let { applySurfaceFrameRate(it) }
-        syncInterpolationDisplayFps(mpv, decoderPreferences, context)
+        val controller = sessionController
+        if (controller != null) {
+            controller.attachSurface(holder) { super.surfaceCreated(it) }
+            pendingSurfaceFrameRate?.let { applySurfaceFrameRate(it) }
+            controller.withSession(Unit) { inst ->
+                syncInterpolationDisplayFps(inst, decoderPreferences, context)
+            }
+        } else {
+            super.surfaceCreated(holder)
+            pendingSurfaceFrameRate?.let { applySurfaceFrameRate(it) }
+            syncInterpolationDisplayFps(mpv, decoderPreferences, context)
+        }
         if (decoderPreferences.smoothMotion().get()) {
             (context.findActivity() as? PlayerActivity)?.scheduleDisplayFpsResync()
+        }
+    }
+
+    override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
+        val controller = sessionController
+        if (controller != null) {
+            controller.resizeSurface(width, height)
+        } else {
+            super.surfaceChanged(holder, format, width, height)
+        }
+    }
+
+    override fun surfaceDestroyed(holder: SurfaceHolder) {
+        val controller = sessionController
+        if (controller != null) {
+            controller.detachSurface()
+        } else {
+            super.surfaceDestroyed(holder)
         }
     }
     // ANZ <--
@@ -129,8 +164,12 @@ class AniyomiMPVView(context: Context, attributes: AttributeSet?) : BaseMPVView(
         }
     }
 
-    fun init(mpvInst: MPV) {
-        this.mpv = mpvInst
+    // ANZ -->
+    fun init(controller: MpvSessionController) {
+        this.sessionController = controller
+        controller.isExiting = localIsExiting
+        this.mpv = controller.mpv
+        // ANZ <--
         setVo(if (decoderPreferences.gpuNext().get()) "gpu-next" else "gpu")
         mpv?.setPropertyBoolean("pause", true)
         setSafeOptionString("profile", "fast")
@@ -180,6 +219,7 @@ class AniyomiMPVView(context: Context, attributes: AttributeSet?) : BaseMPVView(
         if (preloadActive) {
             setSafeOptionString("prefetch-playlist", "yes")
             setSafeOptionString("keep-open", "always")
+            setSafeOptionString("gapless-audio", "yes")
         }
         // ANZ <--
 

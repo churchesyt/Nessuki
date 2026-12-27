@@ -37,7 +37,9 @@ class MigrateSearchScreen(private val animeId: Long) : Screen() {
             onToggleResults = screenModel::toggleFilterResults,
             onClickSource = {
                 navigator.push(
+                    // ANZ -->
                     SourceSearchScreen(animeId, it.id, state.searchQuery),
+                    // ANZ <--
                 )
             },
             onClickItem = { anime ->

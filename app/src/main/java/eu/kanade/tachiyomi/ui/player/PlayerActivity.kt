@@ -144,13 +144,13 @@ class PlayerActivity : BaseActivity() {
     internal val player by lazy { AniyomiMPVView(this, null) }
 
     // ANZ <--
-    private val mpv by lazy { viewModel.mpv }
     private val playerObserver by lazy { PlayerObserver(this) }
     private val windowInsetsController by lazy { WindowCompat.getInsetsController(window, window.decorView) }
     private val audioManager by lazy { getSystemService(AUDIO_SERVICE) as AudioManager }
     private val inputMethodManager by lazy { getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager }
 
     private var mediaSession: MediaSession? = null
+
     private val gesturePreferences: GesturePreferences = Injekt.get()
     private val playerPreferences: PlayerPreferences = Injekt.get()
     private val audioPreferences: AudioPreferences = Injekt.get()
@@ -165,7 +165,11 @@ class PlayerActivity : BaseActivity() {
 
     private val displayResyncRunnable = Runnable {
         if (!isDestroyed && !isFinishing && !player.isExiting && decoderPreferences.smoothMotion().get()) {
-            syncInterpolationDisplayFps(mpv, decoderPreferences, this)
+            // ANZ -->
+            viewModel.session.withSession(Unit) { inst ->
+                syncInterpolationDisplayFps(inst, decoderPreferences, this)
+            }
+            // ANZ <--
         }
     }
 
@@ -193,7 +197,11 @@ class PlayerActivity : BaseActivity() {
                 if (currentDisplayId != null && displayId != currentDisplayId) return
             }
             if (decoderPreferences.smoothMotion().get()) {
-                syncInterpolationDisplayFps(mpv, decoderPreferences, this@PlayerActivity)
+                // ANZ -->
+                viewModel.session.withSession(Unit) { inst ->
+                    syncInterpolationDisplayFps(inst, decoderPreferences, this@PlayerActivity)
+                }
+                // ANZ <--
             }
         }
     }
@@ -314,10 +322,14 @@ class PlayerActivity : BaseActivity() {
         val hostList = intent.extras?.getString("hostList") ?: ""
         val hostIndex = intent.extras?.getInt("hostIndex") ?: -1
         val vidIndex = intent.extras?.getInt("vidIndex") ?: -1
+        // ANZ -->
         if (animeId == -1L || episodeId == -1L) {
+            logcat(LogPriority.WARN) { "Player opened with invalid ids: animeId=$animeId, episodeId=$episodeId" }
+            toast("Invalid episode data")
             finish()
             return
         }
+        // ANZ <--
         NotificationReceiver.dismissNotification(
             this,
             animeId.hashCode(),
@@ -376,13 +388,10 @@ class PlayerActivity : BaseActivity() {
         setupMediaSession()
         setupPlayerOrientation()
 
-        Thread.setDefaultUncaughtExceptionHandler { _, throwable ->
-            runOnUiThread {
-                toast(throwable.message)
-            }
-            logcat(LogPriority.ERROR, throwable)
-            finish()
-        }
+        // ANZ -->
+        // Let uncaught exceptions flow through GlobalExceptionHandler so crashes open CrashActivity
+        // instead of closing the player silently.
+        // ANZ <--
 
         viewModel.eventFlow
             .onEach { event ->
@@ -566,8 +575,7 @@ class PlayerActivity : BaseActivity() {
             noisyReceiver.initialized = false
         }
 
-        mpv.removeLogObserver(playerObserver)
-        mpv.removeObserver(playerObserver)
+        viewModel.session.detachObserver(playerObserver)
         // ANK -->
         // `mpv` is owned by the retained PlayerViewModel and must survive activity
         // recreation (e.g. config changes), so it's closed in onCleared() instead of here.
@@ -730,7 +738,9 @@ class PlayerActivity : BaseActivity() {
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus && !player.isExiting && decoderPreferences.smoothMotion().get()) {
-            syncInterpolationDisplayFps(mpv, decoderPreferences, this)
+            viewModel.session.withSession(Unit) { inst ->
+                syncInterpolationDisplayFps(inst, decoderPreferences, this)
+            }
             scheduleDisplayFpsResync()
         }
     }
@@ -741,7 +751,9 @@ class PlayerActivity : BaseActivity() {
         // ANZ -->
         registerDisplayListener()
         if (decoderPreferences.smoothMotion().get()) {
-            applyInterpolation(mpv, decoderPreferences, this, player)
+            viewModel.session.withSession(Unit) { inst ->
+                applyInterpolation(inst, decoderPreferences, this, player)
+            }
         }
         // ANZ <--
         setPictureInPictureParams(createPipParams())
@@ -820,26 +832,33 @@ class PlayerActivity : BaseActivity() {
         }
         // ANK <--
 
-        player.init(mpv)
-
         // ANZ -->
+        player.init(viewModel.session)
+
         val anchorText = subtitlePreferences.keepSubtitlesOnScreen().get()
-        val useMargins = anchorText || subtitlePreferences.subtitleBlackBars().get()
-        mpv.setPropertyBoolean("sub-ass-force-margins", useMargins)
-        mpv.setPropertyBoolean("sub-use-margins", useMargins)
-        if (anchorText) {
-            mpv.setPropertyBoolean("sub-scale-by-window", true)
-            mpv.setPropertyBoolean("sub-scale-with-window", true)
-            mpv.setPropertyBoolean("sub-ass-scale-with-window", true)
+        val showBlackBars = if (anchorText || subtitlePreferences.subtitleBlackBars().get()) "yes" else "no"
+        viewModel.session.withSession(Unit) { inst ->
+            inst.setOptionString("sub-ass-force-margins", showBlackBars)
+            inst.setOptionString("sub-use-margins", showBlackBars)
+            if (anchorText) {
+                inst.setPropertyBoolean("sub-scale-by-window", true)
+                inst.setPropertyBoolean("sub-scale-with-window", true)
+                inst.setPropertyBoolean("sub-ass-scale-with-window", true)
+            }
         }
+        viewModel.session.attachObserver(playerObserver)
         // ANZ <--
-        mpv.addLogObserver(playerObserver)
-        mpv.addObserver(playerObserver)
     }
 
     private fun setupPlayerAudio() {
         with(audioPreferences) {
-            audioChannels().get().let { mpv.setPropertyString(it.property, it.value) }
+            // ANZ -->
+            audioChannels().get().let { channel ->
+                viewModel.session.withSession(Unit) { inst ->
+                    inst.setPropertyString(channel.property, channel.value)
+                }
+            }
+            // ANZ <--
 
             val request = AudioFocusRequestCompat.Builder(AudioManagerCompat.AUDIOFOCUS_GAIN).also {
                 it.setAudioAttributes(
@@ -870,10 +889,12 @@ class PlayerActivity : BaseActivity() {
             }
 
             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
-                mpv.command("multiply", "volume", "0.5")
+                // ANZ -->
+                viewModel.session.command("multiply", "volume", "0.5")
                 restoreAudioFocus = {
-                    mpv.command("multiply", "volume", "2")
+                    viewModel.session.command("multiply", "volume", "2")
                 }
+                // ANZ <--
             }
 
             AudioManager.AUDIOFOCUS_GAIN -> {
@@ -925,7 +946,9 @@ class PlayerActivity : BaseActivity() {
             // alive across rotation; applying the preset cleared `video-aspect-override`.
             viewModel.restoreAspectRatio()
             if (decoderPreferences.smoothMotion().get()) {
-                applyInterpolation(mpv, decoderPreferences, this, player)
+                viewModel.session.withSession(Unit) { inst ->
+                    applyInterpolation(inst, decoderPreferences, this, player)
+                }
             }
             // ANZ <--
         } else {
@@ -1094,13 +1117,11 @@ class PlayerActivity : BaseActivity() {
         // ANZ <--
         builder.setSourceRectHint(pipRect)
         // ANZ -->
-        if (mpv.isInitialized) {
-            mpv.getPropertyInt("video-params/h")?.let { height ->
-                player.getVideoOutAspect()?.let { aspect ->
-                    val width = height * aspect
-                    val rational = Rational(height, width.toInt()).toFloat()
-                    if (rational in 0.42..2.38) builder.setAspectRatio(Rational(width.toInt(), height))
-                }
+        viewModel.session.withSession(null) { it.getPropertyInt("video-params/h") }?.let { height ->
+            player.getVideoOutAspect()?.let { aspect ->
+                val width = height * aspect
+                val rational = Rational(height, width.toInt()).toFloat()
+                if (rational in 0.42..2.38) builder.setAspectRatio(Rational(width.toInt(), height))
             }
         }
         // ANZ <--
@@ -1246,7 +1267,9 @@ class PlayerActivity : BaseActivity() {
                                 window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                             }
                             SingleActionGesture.Custom -> {
-                                mpv.command("keypress", CustomKeyCodes.MediaPlay.keyCode)
+                                // ANZ -->
+                                viewModel.session.command("keypress", CustomKeyCodes.MediaPlay.keyCode)
+                                // ANZ <--
                             }
 
                             SingleActionGesture.Switch -> {}
@@ -1276,7 +1299,9 @@ class PlayerActivity : BaseActivity() {
                                 window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                             }
                             SingleActionGesture.Custom -> {
-                                mpv.command("keypress", CustomKeyCodes.MediaPlay.keyCode)
+                                // ANZ -->
+                                viewModel.session.command("keypress", CustomKeyCodes.MediaPlay.keyCode)
+                                // ANZ <--
                             }
 
                             SingleActionGesture.Switch -> {}
@@ -1293,7 +1318,9 @@ class PlayerActivity : BaseActivity() {
                                 viewModel.pauseUnpause()
                             }
                             SingleActionGesture.Custom -> {
-                                mpv.command("keypress", CustomKeyCodes.MediaPrevious.keyCode)
+                                // ANZ -->
+                                viewModel.session.command("keypress", CustomKeyCodes.MediaPrevious.keyCode)
+                                // ANZ <--
                             }
 
                             SingleActionGesture.Switch -> viewModel.changeEpisode(true)
@@ -1310,7 +1337,9 @@ class PlayerActivity : BaseActivity() {
                                 viewModel.pauseUnpause()
                             }
                             SingleActionGesture.Custom -> {
-                                mpv.command("keypress", CustomKeyCodes.MediaNext.keyCode)
+                                // ANZ -->
+                                viewModel.session.command("keypress", CustomKeyCodes.MediaNext.keyCode)
+                                // ANZ <--
                             }
 
                             SingleActionGesture.Switch -> viewModel.changeEpisode(false)
@@ -1433,7 +1462,8 @@ class PlayerActivity : BaseActivity() {
         viewModel.setIsStopped(false)
         setHttpOptions(video)
 
-        if (viewModel.isLoadingEpisode.value) {
+        // ANZ -->
+        val startSeconds: Float? = if (viewModel.isLoadingEpisode.value) {
             viewModel.currentEpisode.value?.let { episode ->
                 val preservePos = playerPreferences.preserveWatchingPosition().get()
                 val resumePosition = position
@@ -1442,13 +1472,12 @@ class PlayerActivity : BaseActivity() {
                     } else {
                         episode.last_second_seen
                     }
-                mpv.command("set", "start", "${resumePosition / 1000F}")
+                resumePosition / 1000F
             }
         } else {
-            viewModel.pos.value?.let {
-                mpv.command("set", "start", "$it")
-            }
+            viewModel.pos.value?.toFloat()
         }
+        // ANZ <--
 
         // ANZ -->
         viewModel.stopActivePreloadHttpServer()
@@ -1468,9 +1497,9 @@ class PlayerActivity : BaseActivity() {
             launchIO {
                 TorrentServerService.start()
                 TorrentServerService.wait(10)
-                // ANK -->
-                torrentLinkHandler(video.videoUrl, video.videoTitle, video.mpvArgs)
-                // ANK <--
+                // ANZ -->
+                torrentLinkHandler(video.videoUrl, video.videoTitle, video.mpvArgs, startSeconds)
+                // ANZ <--
             }
         } else {
             // ANZ -->
@@ -1489,7 +1518,7 @@ class PlayerActivity : BaseActivity() {
                 videoUrl = newVideo.videoUrl
                 viewModel.updateVideo(newVideo)
             }
-            loadFile(parseVideoUrl(videoUrl)!!, video.mpvArgs)
+            loadFile(parseVideoUrl(videoUrl)!!, video.mpvArgs, startSeconds)
             // ANZ <--
         }
 
@@ -1505,20 +1534,25 @@ class PlayerActivity : BaseActivity() {
      * which branch started the load. Keeping this in one place is what stops the torrent path from
      * inheriting the previous file's `sid`/`aid`.
      */
-    private fun loadFile(url: String, mpvArgs: List<Pair<String, String>> = emptyList()) {
+    // ANZ -->
+    private fun loadFile(
+        url: String,
+        mpvArgs: List<Pair<String, String>> = emptyList(),
+        startSeconds: Float? = null,
+    ) {
         // We handle selecting these in the viewmodel
-        val forcedOptions = listOf(
-            Pair("sid", "no"),
-            Pair("aid", "no"),
-        )
+        val forcedOptions = buildList {
+            add(Pair("sid", "no"))
+            add(Pair("aid", "no"))
+            // Scope `start` strictly to this file so it cannot leak into later episodes.
+            add(Pair("start", if (startSeconds != null && startSeconds > 0f) "$startSeconds" else "0"))
+        }
+        // ANZ <--
 
         val effectiveArgs = withDashDemuxerIfNeeded(url, mpvArgs)
 
-        mpv.command(
-            "loadfile",
+        viewModel.session.loadFile(
             url,
-            "replace",
-            "0",
             formatMpvOptions(effectiveArgs + forcedOptions),
         )
     }
@@ -1530,6 +1564,9 @@ class PlayerActivity : BaseActivity() {
         // ANK -->
         mpvArgs: List<Pair<String, String>> = emptyList(),
         // ANK <--
+        // ANZ -->
+        startSeconds: Float? = null,
+        // ANZ <--
     ) {
         var index = 0
 
@@ -1538,9 +1575,9 @@ class PlayerActivity : BaseActivity() {
             val videoInputStream = applicationContext.contentResolver.openInputStream(videoUrl.toUri())
             val torrent = TorrentServerApi.uploadTorrent(videoInputStream!!, quality, "", "", false)
             val torrentUrl = TorrentServerUtils.getTorrentPlayLink(torrent, 0)
-            // ANK -->
-            loadFile(torrentUrl, mpvArgs)
-            // ANK <--
+            // ANZ -->
+            loadFile(torrentUrl, mpvArgs, startSeconds)
+            // ANZ <--
             return
         }
 
@@ -1557,9 +1594,9 @@ class PlayerActivity : BaseActivity() {
 
         val currentTorrent = TorrentServerApi.addTorrent(videoUrl, quality, "", "", false)
         val videoTorrentUrl = TorrentServerUtils.getTorrentPlayLink(currentTorrent, index)
-        // ANK -->
-        loadFile(videoTorrentUrl, mpvArgs)
-        // ANK <--
+        // ANZ -->
+        loadFile(videoTorrentUrl, mpvArgs, startSeconds)
+        // ANZ <--
     }
 
     /**
@@ -1570,7 +1607,12 @@ class PlayerActivity : BaseActivity() {
         if (error is PlayerViewModel.ExceptionWithStringResource) {
             toast(error.stringResource)
         } else {
-            toast(error.message)
+            // ANZ -->
+            val message = error.message?.takeIf { it.isNotBlank() }
+                ?: error::class.simpleName
+                ?: "Failed to load video"
+            toast(message)
+            // ANZ <--
         }
         logcat(LogPriority.ERROR, error)
         finish()
@@ -1597,7 +1639,11 @@ class PlayerActivity : BaseActivity() {
             it.key + ": " + it.value.replace(",", "\\,")
         }.joinToString(",")
 
-        mpv.setOptionString("http-header-fields", httpHeaderString)
+        // ANZ -->
+        viewModel.session.withSession(Unit) { inst ->
+            inst.setOptionString("http-header-fields", httpHeaderString)
+        }
+        // ANZ <--
 
         // need to fix the cache
         // MPVLib.setOptionString("cache-on-disk", "yes")
@@ -1670,7 +1716,11 @@ class PlayerActivity : BaseActivity() {
 
             VideoAspect.Fit -> {
                 pan = 0.0
-                mpv.setPropertyDouble("panscan", 0.0)
+                // ANZ -->
+                viewModel.session.withSession(Unit) { inst ->
+                    inst.setPropertyDouble("panscan", 0.0)
+                }
+                // ANZ <--
             }
 
             VideoAspect.Stretch -> {
@@ -1739,6 +1789,10 @@ class PlayerActivity : BaseActivity() {
         if (!isPreparedHandoff) {
             viewModel.checkFileLoaded()
             // ANZ -->
+            // Reset global `start` after normal load completes so it cannot leak into later loads.
+            viewModel.session.withSession(Unit) { inst ->
+                runCatching { inst.setPropertyString("start", "0") }
+            }
             viewModel.restoreAspectRatio()
             updateDiscordRPC(exitingPlayer = false)
             // ANZ <--
@@ -1767,9 +1821,11 @@ class PlayerActivity : BaseActivity() {
         }
 
         try {
-            val metadata = mpv.getPropertyString("metadata")?.let {
+            // ANZ -->
+            val metadata = viewModel.session.withSession(null) { it.getPropertyString("metadata") }?.let {
                 Json.decodeFromString<Map<String, String>>(it)
             } ?: return
+            // ANZ <--
 
             val opts = metadata[Video.MPV_ARGS_TAG]
                 ?.split(";")
@@ -1781,7 +1837,11 @@ class PlayerActivity : BaseActivity() {
                 if (parts.size == 2) {
                     val (option, value) = parts
                     // <-- AY
-                    mpv.setPropertyString(option, value)
+                    // ANZ -->
+                    viewModel.session.withSession(Unit) { inst ->
+                        inst.setPropertyString(option, value)
+                    }
+                    // ANZ <--
                 }
             }
         } catch (e: Exception) {
@@ -1813,7 +1873,11 @@ class PlayerActivity : BaseActivity() {
         val episode = viewModel.currentEpisode.value ?: return
 
         // Write to mpv table
-        mpv.setPropertyString("user-data/current-anime/episode-title", episode.name)
+        // ANZ -->
+        viewModel.session.withSession(Unit) { inst ->
+            inst.setPropertyString("user-data/current-anime/episode-title", episode.name)
+        }
+        // ANZ <--
 
         val epNumber = episode.episode_number.let { number ->
             if (ceil(number) == floor(number)) number.toInt() else number
@@ -1826,7 +1890,11 @@ class PlayerActivity : BaseActivity() {
             episode.name,
         )
 
-        mpv.setPropertyString("force-media-title", title)
+        // ANZ -->
+        viewModel.session.withSession(Unit) { inst ->
+            inst.setPropertyString("force-media-title", title)
+        }
+        // ANZ <--
     }
 
     private fun endFile(eofReached: Boolean) {

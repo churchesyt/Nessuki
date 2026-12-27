@@ -50,7 +50,7 @@ jobs:
           trap 'rm -f app/nessuki.jks' EXIT
           printf '%s' "$SIGNING_KEYSTORE_BASE64" | base64 --decode > app/nessuki.jks
           unset SIGNING_KEYSTORE_BASE64
-          ./gradlew :app:assembleRelease -Penable-updater=true -Pinclude-telemetry=false --no-daemon
+          ./gradlew :app:assembleRelease -Penable-updater=true --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: Nessuki-release

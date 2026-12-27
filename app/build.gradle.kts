@@ -13,12 +13,6 @@ plugins {
     id("com.github.ben-manes.versions")
 }
 
-if (Config.includeTelemetry && file("google-services.json").exists()) {
-    pluginManager.apply {
-        apply(libs.plugins.google.services.get().pluginId)
-        apply(libs.plugins.firebase.crashlytics.get().pluginId)
-    }
-}
 
 // ANZ -->
 // App shortcuts XML is generated per variant in androidComponents.onVariants below
@@ -85,7 +79,6 @@ android {
         buildConfigField("String", "COMMIT_COUNT", "\"${getCommitCount()}\"")
         buildConfigField("String", "COMMIT_SHA", "\"${getGitSha()}\"")
         buildConfigField("String", "BUILD_TIME", "\"${getBuildTime(useLastCommitTime = false)}\"")
-        buildConfigField("boolean", "TELEMETRY_INCLUDED", "${Config.includeTelemetry}")
 
         minSdk = 26
         targetSdk = 36
@@ -313,7 +306,6 @@ dependencies {
     implementation(projects.domain)
     implementation(projects.presentationCore)
     implementation(projects.presentationWidget)
-    implementation(projects.telemetry)
     // ANZ -->
     implementation(projects.icons.materialSymbols)
     implementation(projects.icons.customMaterialSymbols)
@@ -322,6 +314,10 @@ dependencies {
 
     // Compose
     implementation(compose.activity)
+    // ANZ -->
+    implementation("androidx.navigationevent:navigationevent:1.2.0")
+    implementation("androidx.navigationevent:navigationevent-compose:1.2.0")
+    // ANZ <--
     implementation(compose.foundation)
     implementation(compose.material3.core)
     implementation(compose.material.icons)

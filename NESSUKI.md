@@ -27,3 +27,11 @@ El chequeo global Spotless detecta problemas pendientes de formato en el código
 Queda pendiente comprobar con un episodio en el teléfono el ajuste de tiempos, la visualización de la fuente y la entrega efectiva de una descarga a 1DM+.
 
 Verificación de la versión 0.6.3-5003 en el Infinix. Se comprobaron la firma de desarrollo, la instalación independiente de AniZen, una actividad de inicio y la ABI arm64-v8a. Se ejecutaron 75 pruebas de la app con la consulta en vivo habilitada, sin fallos ni omisiones.
+
+## Integración de AniZen v1.2.1
+
+La base de contenido anterior fue v1.1.7 (1fccdc5dc), integrada en d457e53b2. Para la siguiente actualización se debe comparar con v1.2.1 (cab18fdbb). El historial de Nessuki registra integraciones de contenido y no comparte una rama de Git con AniZen.
+
+Se omiten la activación de Firebase (2fc9caedc016d90c4816933c81b6453aaac1db12), el ajuste de telemetría (a79c2334d y cd7335ede) y la automatización de publicación propia de AniZen. No se configura Google Services, Analytics ni Crashlytics. Google Cast conserva únicamente sus tres dependencias transitivas de serialización firebase-encoders, firebase-encoders-json y firebase-encoders-proto.
+
+La migración 150 reemplaza libraryView y agrupa las categorías por serie. La migración 149 conserva los campos memo. La preferencia concurrent_downloads_per_source es nueva y pref_audio_config conserva sus claves con la corrección de Auto y AutoSafe.
