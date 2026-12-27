@@ -72,7 +72,7 @@ fun LibraryContent(
             ),
     ) {
         // ANZ -->
-        if (categories.isEmpty() && !searchQuery.isNullOrBlank()) {
+        if (categories.isEmpty()) {
             LibraryPagerEmptyScreen(
                 searchQuery = searchQuery,
                 hasActiveFilters = hasActiveFilters,

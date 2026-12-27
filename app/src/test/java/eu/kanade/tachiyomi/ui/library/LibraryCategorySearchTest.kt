@@ -5,6 +5,7 @@ import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import tachiyomi.core.common.preference.TriState
 import tachiyomi.domain.category.model.Category
 import tachiyomi.domain.library.model.LibraryFolder
 
@@ -44,6 +45,39 @@ class LibraryCategorySearchTest {
         assertEquals(-1, state.activePage(1))
         assertEquals(listOf(0, 1), state.copy(searchQuery = " ").visiblePages)
         assertEquals(1, state.copy(searchQuery = null).activePage(1))
+    }
+
+    @Test
+    fun onlyPositiveDownloadedOrGlobalModeHidesEmptyCategories() {
+        assertTrue(includeDownloaded(false, TriState.ENABLED_IS))
+        assertTrue(includeDownloaded(true, TriState.ENABLED_NOT))
+        assertTrue(includeDownloaded(true, TriState.DISABLED))
+        assertTrue(!includeDownloaded(false, TriState.ENABLED_NOT))
+        assertTrue(!includeDownloaded(false, TriState.DISABLED))
+    }
+
+    @Test
+    fun downloadingAndDeletingPreservesOriginalCategoryIndicesAndSavedPage() {
+        val video = mockk<LibraryItem>()
+        val empty = LibraryScreenModel.State(
+            library = linkedMapOf(first to emptyList(), second to emptyList()),
+            downloadedOnly = true,
+        )
+        assertTrue(empty.visiblePages.isEmpty())
+        assertEquals(-1, empty.activePage(0))
+        val downloaded = empty.copy(library = linkedMapOf(first to emptyList(), second to listOf(video)))
+        assertEquals(listOf(1), downloaded.visiblePages)
+        assertEquals(1, downloaded.activePage(0))
+        val deleted = downloaded.copy(
+            library = linkedMapOf(first to listOf(video), second to emptyList()),
+            downloadCategoryId = second.id,
+        )
+        assertEquals(0, deleted.activePage(1))
+        val restored = downloaded.copy(downloadedOnly = false)
+        assertEquals(listOf(first, second), restored.categories)
+        assertEquals(listOf(0, 1), restored.visiblePages)
+        assertEquals(0, restored.activePage(0))
+        assertEquals(listOf(1), downloaded.copy(searchQuery = "match").visiblePages)
     }
 
     @Test

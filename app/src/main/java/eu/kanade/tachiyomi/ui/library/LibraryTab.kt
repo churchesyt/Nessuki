@@ -346,7 +346,9 @@ data object LibraryTab : Tab {
                                 // LazyVerticalGrid to rebuild its item provider).
                                 screenModel.getDisplayItemsForPage(
                                     libraryState = state,
-                                    page = state.visiblePages[page],
+                                    // ANZ -->
+                                    page = state.visiblePages.getOrNull(page) ?: return@LibraryContent persistentListOf(),
+                                    // ANZ <--
                                     collapseFolders = collapseFolders,
                                 )
                             },

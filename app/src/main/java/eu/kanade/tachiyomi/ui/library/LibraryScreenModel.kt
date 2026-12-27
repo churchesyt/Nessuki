@@ -140,10 +140,13 @@ class LibraryScreenModel(
     var activeCategoryIndex: Int
         get() = state.value.activePage(savedCategoryIndex)
         set(page) {
-            if (state.value.searchQuery.isNullOrBlank()) {
-                savedCategoryIndex = page
-            } else {
-                mutableState.update { it.copy(searchCategoryId = it.categories.getOrNull(page)?.id) }
+            val current = state.value
+            if (page !in current.visiblePages) return
+            val id = current.categories[page].id
+            when {
+                !current.searchQuery.isNullOrBlank() -> mutableState.update { it.copy(searchCategoryId = id) }
+                current.downloadedOnly -> mutableState.update { it.copy(downloadCategoryId = id) }
+                else -> savedCategoryIndex = page
             }
         }
     // ANZ <--
@@ -191,9 +194,12 @@ class LibraryScreenModel(
                     ::Pair,
                 ),
             ) { searchQuery, (library, tracks), (trackingFilter, groupType), (sort, showHidden) ->
-                library
+                // ANZ -->
+                val prefs = getAnimelibItemPreferencesFlow().first()
+                val filtered = library
                     .applyGrouping(groupType, tracks)
-                    .applyFilters(tracks, trackingFilter, showHidden)
+                    .applyFilters(tracks, trackingFilter, showHidden, prefs)
+                    // ANZ <--
                     .applySort(tracks, sort.takeIf { groupType != LibraryGroup.BY_DEFAULT }, trackingFilter.keys)
                     .mapValues { (_, value) ->
                         if (!searchQuery.isNullOrBlank()) {
@@ -202,8 +208,11 @@ class LibraryScreenModel(
                             value
                         }
                     }
+                // ANZ -->
+                filtered to includeDownloaded(prefs.globalFilterDownloaded, prefs.filterDownloaded)
             }
-                .collectLatest { library ->
+                .collectLatest { (library, downloadedOnly) ->
+                    // ANZ <--
                     val categoriesCount = library.size
                     if (savedCategoryIndex >= categoriesCount && categoriesCount > 0) {
                         savedCategoryIndex = categoriesCount - 1
@@ -212,6 +221,10 @@ class LibraryScreenModel(
                         state.copy(
                             isLoading = false,
                             library = library,
+                            // ANZ -->
+                            downloadedOnly = downloadedOnly,
+                            downloadCategoryId = state.downloadCategoryId.takeIf { downloadedOnly },
+                            // ANZ <--
                         )
                     }
                 }
@@ -281,7 +294,9 @@ class LibraryScreenModel(
             getAnimelibItemPreferencesFlow(),
             getTrackingFilterFlow(),
         ) { prefs, trackFilter ->
-            (
+            // ANZ -->
+            prefs.globalFilterDownloaded || (
+                // ANZ <--
                 listOf(
                     prefs.filterDownloaded,
                     prefs.filterUnseen,
@@ -321,8 +336,10 @@ class LibraryScreenModel(
         trackMap: Map<Long, List<Track>>,
         trackingFilter: Map<Long, TriState>,
         hidden: Boolean,
+        // ANZ -->
+        prefs: ItemPreferences,
     ): AnimeLibraryMap {
-        val prefs = getAnimelibItemPreferencesFlow().first()
+        // ANZ <--
         val downloadedOnly = prefs.globalFilterDownloaded
         val skipOutsideReleasePeriod = prefs.skipOutsideReleasePeriod
         val filterDownloaded = if (downloadedOnly) TriState.ENABLED_IS else prefs.filterDownloaded
@@ -343,7 +360,9 @@ class LibraryScreenModel(
 
         val filterFnDownloaded: (LibraryItem) -> Boolean = {
             applyFilter(filterDownloaded) {
-                it.libraryAnime.anime.isLocal() ||
+                // ANZ -->
+                (it.libraryAnime.anime.isLocal() && it.libraryAnime.totalEpisodes > 0) ||
+                    // ANZ <--
                     it.downloadCount > 0 ||
                     downloadManager.getDownloadCount(it.libraryAnime.anime) > 0
             }
@@ -1393,6 +1412,8 @@ class LibraryScreenModel(
         val library: AnimeLibraryMap = emptyMap(),
         val searchQuery: String? = null,
         val searchCategoryId: Long? = null,
+        val downloadedOnly: Boolean = false,
+        val downloadCategoryId: Long? = null,
         val selection: PersistentList<LibraryAnime> = persistentListOf(),
         val hasActiveFilters: Boolean = false,
         val showCategoryTabs: Boolean = false,
@@ -1421,15 +1442,15 @@ class LibraryScreenModel(
         val categories = library.keys.toList()
 
         // ANZ --> Retain original page indices for folders, selection, refresh and sorting.
-        val visiblePages = if (searchQuery.isNullOrBlank()) {
+        val visiblePages = if (!downloadedOnly && searchQuery.isNullOrBlank()) {
             categories.indices.toList()
         } else {
             categories.indices.filter { library[categories[it]].orEmpty().isNotEmpty() }
         }
 
         fun activePage(savedPage: Int): Int {
-            if (searchQuery.isNullOrBlank()) return savedPage
-            val selectedId = searchCategoryId ?: categories.getOrNull(savedPage)?.id
+            if (!downloadedOnly && searchQuery.isNullOrBlank() && savedPage in categories.indices) return savedPage
+            val selectedId = searchCategoryId ?: downloadCategoryId ?: categories.getOrNull(savedPage)?.id
             return visiblePages.firstOrNull { categories[it].id == selectedId } ?: visiblePages.firstOrNull() ?: -1
         }
         // ANZ <--
@@ -1511,3 +1532,7 @@ class LibraryScreenModel(
         }
     }
 }
+
+// ANZ -->
+internal fun includeDownloaded(global: Boolean, filter: TriState): Boolean = global || filter == TriState.ENABLED_IS
+// ANZ <--
