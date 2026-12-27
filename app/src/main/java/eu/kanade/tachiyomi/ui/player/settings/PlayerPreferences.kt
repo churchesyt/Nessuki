@@ -72,7 +72,9 @@ class PlayerPreferences(
     )
     fun waitingTimeIntroSkip() = preferenceStore.getInt("pref_waiting_time_aniskip", 5)
     fun aniSkipEnabled() = preferenceStore.getBoolean("pref_enable_ani_skip", false)
-    fun disableAniSkipOnChapters() = preferenceStore.getBoolean("pref_disabled_ani_skip_chapters", true)
+    // ANZ -->
+    fun disableAniSkipOnChapters() = preferenceStore.getBoolean("pref_disabled_ani_skip_chapters", false)
+    // ANZ <--
 
     // Filler skip
 

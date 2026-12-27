@@ -10,11 +10,15 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 import okhttp3.OkHttpClient
 import okhttp3.RequestBody.Companion.toRequestBody
 import uy.kohesive.injekt.injectLazy
 
+// ANZ -->
 class AniSkipApi {
     private val networkHelper: NetworkHelper by injectLazy()
     private val client: OkHttpClient get() = networkHelper.client
@@ -51,26 +55,27 @@ class AniSkipApi {
                 Media(id:$id){idMal}
                 }
         """.trimMargin()
-        val response = try {
+        return try {
             client.newCall(
                 POST(
                     "https://graphql.anilist.co",
                     body = buildJsonObject { put("query", query) }.toString()
                         .toRequestBody(jsonMime),
                 ),
-            ).execute()
+            ).execute().use { response ->
+                json.parseToJsonElement(response.body.string()).jsonObject["data"]?.jsonObject
+                    ?.get("Media")?.jsonObject?.get("idMal")?.jsonPrimitive?.longOrNull ?: 0L
+            }
         } catch (_: Exception) {
-            return 0
+            0L
         }
-        return response.body.string().substringAfter("idMal\":").substringBefore("}")
-            .toLongOrNull() ?: 0
     }
 }
 
 @Serializable
 data class AniSkipResponse(
     val found: Boolean,
-    val results: List<Stamp>?,
+    val results: List<Stamp>? = null,
 )
 
 @Serializable
@@ -91,12 +96,16 @@ enum class SkipType {
     RECAP,
 
     @SerialName("mixed-op")
-    MIXED_OP, ;
+    MIXED_OP,
+
+    @SerialName("mixed-ed")
+    MIXED_ED,
+    ;
 
     fun getString(): String {
         return when (this) {
             OP -> "Opening"
-            ED -> "Ending"
+            ED, MIXED_ED -> "Ending"
             RECAP -> "Recap"
             MIXED_OP -> "Mixed-op"
         }
@@ -105,7 +114,7 @@ enum class SkipType {
     fun toChapterType(): ChapterType {
         return when (this) {
             OP -> ChapterType.Opening
-            ED -> ChapterType.Ending
+            ED, MIXED_ED -> ChapterType.Ending
             RECAP -> ChapterType.Recap
             MIXED_OP -> ChapterType.MixedOp
         }
@@ -117,3 +126,4 @@ data class AniSkipInterval(
     val startTime: Double,
     val endTime: Double,
 )
+// ANZ <--

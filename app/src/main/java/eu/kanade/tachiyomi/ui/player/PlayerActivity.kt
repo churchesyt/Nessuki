@@ -22,6 +22,8 @@
 
 package eu.kanade.tachiyomi.ui.player
 
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import android.annotation.SuppressLint
 import android.app.PictureInPictureParams
 import android.content.BroadcastReceiver
@@ -1026,6 +1028,7 @@ class PlayerActivity : BaseActivity() {
         when (eventId) {
             // ANZ -->
             MPV.mpvEvent.MPV_EVENT_START_FILE -> {
+                aniSkipJob?.cancel()
                 val entryId = node["playlist_entry_id"]?.asInt()
                 if (viewModel.onMpvStartFile(entryId)) {
                     runOnUiThread {
@@ -1768,6 +1771,10 @@ class PlayerActivity : BaseActivity() {
         inputMethodManager.toggleSoftInput(InputMethodManager.SHOW_IMPLICIT, 0)
     }
 
+    // ANZ -->
+    private var aniSkipJob: kotlinx.coroutines.Job? = null
+    // ANZ <--
+
     private fun fileLoaded() {
         if (player.isExiting) return
 
@@ -1785,7 +1792,10 @@ class PlayerActivity : BaseActivity() {
             runOnUiThread { setupPlayerOrientation() }
         }
         // ANZ <--
-        setupChapters()
+        // ANZ -->
+        val fileChapters = viewModel.readChapters()
+        if (!fileChapters.hasNativeIntro()) setupChapters()
+        // ANZ <--
         if (!isPreparedHandoff) {
             viewModel.checkFileLoaded()
             // ANZ -->
@@ -1798,17 +1808,22 @@ class PlayerActivity : BaseActivity() {
             // ANZ <--
         }
 
-        // aniSkip stuff
-        viewModel.viewModelScope.launchIO {
-            if (viewModel.introSkipEnabled &&
-                playerPreferences.aniSkipEnabled().get() &&
-                !(playerPreferences.disableAniSkipOnChapters().get() && viewModel.getChapterCount() > 0)
-            ) {
-                viewModel.aniSkipResponse(viewModel.duration.value)?.let {
-                    viewModel.addTimestamps(it)
+        // ANZ -->
+        aniSkipJob?.cancel()
+        if (viewModel.introSkipEnabled &&
+            playerPreferences.aniSkipEnabled().get() &&
+            !fileChapters.hasNativeIntro() &&
+            !(playerPreferences.disableAniSkipOnChapters().get() && fileChapters.isNotEmpty())
+        ) {
+            val episodeId = viewModel.currentEpisode.value?.id
+            aniSkipJob = lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                val stamps = viewModel.aniSkipResponse() ?: return@launch
+                if (isActive && !player.isExiting && episodeId == viewModel.currentEpisode.value?.id) {
+                    viewModel.addTimestamps(stamps)
                 }
             }
         }
+        // ANZ <--
     }
 
     private fun setMpvOptions() {

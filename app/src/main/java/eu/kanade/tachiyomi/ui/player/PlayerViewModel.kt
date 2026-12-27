@@ -120,6 +120,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.getAndUpdate
@@ -667,8 +668,14 @@ class PlayerViewModel @JvmOverloads constructor(
             .launchIn(viewModelScope)
         // ANZ <--
 
+        // ANZ -->
         mpv.propFlow<Int>("chapter")
-            .onEach(::onChapterChanged)
+            .combine(mpv.propFlow<MPVNode>("chapter-list")) { index, list ->
+                index to list?.toObject<List<ChapterNode>>(json).orEmpty()
+            }
+            .distinctUntilChanged()
+            .onEach { (index, list) -> onChapterChanged(index, list) }
+            // ANZ <--
             .launchIn(viewModelScope)
 
         mpv.propFlow<String>("sid")
@@ -1410,16 +1417,15 @@ class PlayerViewModel @JvmOverloads constructor(
         }
     }
 
-    fun getChapterCount(): Int {
-        return mpv.getPropertyInt("chapter-list/count") ?: 0
-    }
+    // ANZ -->
+    fun readChapters() = mpv.getPropertyNode("chapter-list")?.toObject<List<ChapterNode>>(json).orEmpty()
 
     fun addTimestamps(timestamps: List<TimeStamp>) {
         if (timestamps.isEmpty()) return
-        val current = (
-            mpv.getPropertyNode("chapter-list")
-                ?.toObject<List<ChapterNode>>(json) ?: emptyList()
-            )
+        val chapters = readChapters()
+        if (chapters.hasNativeIntro()) return
+        val current = chapters
+            // ANZ <--
             .map {
                 IndexedSegment(
                     name = it.chapterTitle,
@@ -3510,30 +3516,24 @@ class PlayerViewModel @JvmOverloads constructor(
      * Returns the response of the AniSkipApi for this episode.
      * just works if tracking is enabled.
      */
-    suspend fun aniSkipResponse(playerDuration: Int?): List<TimeStamp>? {
+    // ANZ -->
+    suspend fun aniSkipResponse(): List<TimeStamp>? {
         val animeId = anime?.id ?: return null
+        val episodeNumber = currentEpisode.value?.episode_number?.aniSkipEpisode() ?: return null
         val trackerManager = Injekt.get<TrackerManager>()
-        var malId: Long?
-        val episodeNumber = currentEpisode.value?.episode_number?.toInt() ?: return null
-        if (getTracks.await(animeId).isEmpty()) {
-            logcat { "AniSkip: No tracks found for anime $animeId" }
-            return null
-        }
-
-        getTracks.await(animeId).forEach { track ->
-            val tracker = trackerManager.get(track.trackerId)
-            malId = when (tracker) {
-                is MyAnimeList -> track.remoteId
-                is Anilist -> AniSkipApi().getMalIdFromAL(track.remoteId)
-                else -> null
-            }
-            val duration = playerDuration ?: return null
-            return malId?.let {
-                AniSkipApi().getResult(it.toInt(), episodeNumber, duration.toLong())
-            }
-        }
-        return null
+        val tracks = getTracks.await(animeId).filter { it.remoteId > 0 }
+        val api = AniSkipApi()
+        val malId = tracks.firstOrNull { trackerManager.get(it.trackerId) is MyAnimeList }?.remoteId
+            ?: tracks.firstOrNull { trackerManager.get(it.trackerId) is Anilist }
+                ?.let { api.getMalIdFromAL(it.remoteId) }
+            ?: return null
+        if (malId !in 1L..Int.MAX_VALUE.toLong()) return null
+        val seconds = mpv.getPropertyInt("duration")?.takeIf { it > 0 }
+            ?: withTimeoutOrNull(5_000L) { duration.first { it != null && it > 0 } }
+            ?: return null
+        return api.getResult(malId.toInt(), episodeNumber, seconds.toLong())
     }
+    // ANZ <--
 
     val introSkipEnabled = playerPreferences.enableSkipIntro().get()
     private val autoSkip = playerPreferences.autoSkipIntro().get()
@@ -3541,15 +3541,15 @@ class PlayerViewModel @JvmOverloads constructor(
 
     private val defaultWaitingTime = playerPreferences.waitingTimeIntroSkip().get()
 
-    fun onChapterChanged(chapterIndex: Int?) {
-        if (chapterIndex == null) return
+    // ANZ -->
+    private fun onChapterChanged(index: Int?, chapterList: List<ChapterNode>) {
         if (!introSkipEnabled) return
-
-        val chapterList = (mpv.getPropertyNode("chapter-list")?.toObject<List<ChapterNode>>(json) ?: emptyList())
-        val chapter = chapterList.getOrNull(chapterIndex) ?: return
-        val chapterType = chapter.chapterType
-
-        if (chapterType == ChapterType.Other) {
+        val chapterIndex = index ?: -1
+        val chapter = chapterList.getOrNull(chapterIndex)
+        val chapterType = chapter?.chapterType ?: ChapterType.Other
+        val end = chapterList.introEnd(chapterIndex)
+        if (chapter == null || chapterType == ChapterType.Other || (chapter.isNativeOpening && end == null)) {
+            // ANZ <--
             _skipIntroText.update { _ -> null }
             netflixTimeout.update { _ -> null }
         } else {
@@ -3569,15 +3569,23 @@ class PlayerViewModel @JvmOverloads constructor(
                 }
                 netflixTimeout.update { _ -> defaultWaitingTime }
             } else if (autoSkip) {
-                skipIntro(chapter.chapterTitle)
+                // ANZ -->
+                skipIntro(chapter.chapterTitle, end)
+                // ANZ <--
             } else {
                 updateSkipIntroButton(chapterType)
             }
         }
     }
 
-    private fun skipIntro(chapterName: String) {
-        mpv.command("add", "chapter", "1")
+    // ANZ -->
+    private fun skipIntro(chapterName: String, end: Float?) {
+        if (end != null) {
+            mpv.command("seek", end.toString(), "absolute+exact")
+        } else {
+            mpv.command("add", "chapter", "1")
+        }
+        // ANZ <--
         showSeekText(true, context.applicationContext.stringResource(MR.strings.player_intro_skipped, chapterName))
     }
 
@@ -3606,7 +3614,11 @@ class PlayerViewModel @JvmOverloads constructor(
         }
 
         netflixTimeout.update { _ -> null }
-        skipIntro(chapter.chapterTitle)
+        // ANZ -->
+        val end = chapterList.introEnd(chapterIndex)
+        if (chapter.isNativeOpening && end == null) return
+        skipIntro(chapter.chapterTitle, end)
+        // ANZ <--
     }
 
     fun setPrimaryCustomButtonTitle(button: CustomButton) {

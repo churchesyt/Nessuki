@@ -12,14 +12,18 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class ChapterNode(
     val time: Float,
-    private val title: String,
+    private val title: String? = null,
 ) {
     val chapterTitle: String
-        get() = title.substringBeforeLast(ChapterUtils.ANIYOMI_CHAPTER_IDENTIFIER)
+        get() = title.orEmpty().substringBeforeLast(ChapterUtils.ANIYOMI_CHAPTER_IDENTIFIER)
+
+    val isNativeOpening: Boolean
+        get() = nativeOpening.matches(title.orEmpty().trim())
 
     val chapterType: ChapterType
         get() {
-            val ordinal = title.substringAfterLast(
+            if (isNativeOpening) return ChapterType.Opening
+            val ordinal = title.orEmpty().substringAfterLast(
                 delimiter = ChapterUtils.ANIYOMI_CHAPTER_IDENTIFIER,
                 missingDelimiterValue = ChapterType.Other.ordinal.toString(),
             ).toIntOrNull()
@@ -27,10 +31,21 @@ data class ChapterNode(
         }
 
     fun toSegment(): Segment = Segment(
-        name = title.substringBeforeLast(ChapterUtils.ANIYOMI_CHAPTER_IDENTIFIER),
+        name = title.orEmpty().substringBeforeLast(ChapterUtils.ANIYOMI_CHAPTER_IDENTIFIER),
         start = time,
     )
 }
+
+private val nativeOpening = Regex("""(?:intro|opening|op)(?:\s*#?\d+)?""", RegexOption.IGNORE_CASE)
+
+internal fun List<ChapterNode>.introEnd(index: Int): Float? {
+    val chapter = getOrNull(index)?.takeIf { it.isNativeOpening && it.time >= 0 } ?: return null
+    return getOrNull(index + 1)?.time?.takeIf { it.isFinite() && it > chapter.time }
+}
+
+internal fun List<ChapterNode>.hasNativeIntro() = indices.any { introEnd(it) != null }
+
+internal fun Float.aniSkipEpisode(): Int? = toInt().takeIf { it > 0 && it.toFloat() == this }
 
 @Serializable
 data class TrackNode(
