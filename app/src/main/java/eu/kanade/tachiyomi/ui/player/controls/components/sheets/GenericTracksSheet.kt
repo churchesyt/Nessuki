@@ -56,11 +56,15 @@ fun <T> GenericTracksSheet(
     header: @Composable () -> Unit = {},
     track: @Composable (T) -> Unit = {},
     footer: @Composable () -> Unit = {},
+    beforeTracks: (@Composable () -> Unit)? = null,
 ) {
     PlayerSheet(onDismissRequest, dismissEvent = dismissEvent) {
         Column(modifier) {
             header()
             LazyColumn {
+                if (beforeTracks != null) {
+                    item { Column { beforeTracks() } }
+                }
                 items(tracks) {
                     track(it)
                 }

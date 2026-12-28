@@ -89,6 +89,8 @@ fun SubtitlesSheet(
                     }
                 },
             )
+        },
+        beforeTracks = {
             AddTrackRow(
                 title = stringResource(MR.strings.player_sheets_add_ext_sub),
                 onClick = onAddSubtitle,
