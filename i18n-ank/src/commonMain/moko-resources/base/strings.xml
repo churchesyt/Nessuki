@@ -468,4 +468,11 @@
     <string name="external_local_only">This stream needs the local server. Nessuki will download it internally.</string>
     <string name="external_link_unsupported">This link cannot be sent to a download manager. Nessuki will download it internally.</string>
     <!-- ANZ -->
+    <!-- ANZ -->
+    <string name="upscale_title">Upscaling</string>
+    <string name="upscale_auto">Auto</string>
+    <string name="upscale_none">Standard scaling</string>
+    <string name="upscale_protect">Reduce processing when frames keep dropping</string>
+    <string name="upscale_stats">Video FPS %1$s · Dropped frames %2$s</string>
+    <!-- ANZ -->
 </resources>

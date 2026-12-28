@@ -161,6 +161,12 @@ class PlayerActivity : BaseActivity() {
 
     // ANZ -->
     private val decoderPreferences: DecoderPreferences = Injekt.get()
+
+    // ANZ -->
+    internal val upscaling by lazy {
+        UpscalingController(viewModel.session, decoderPreferences, Injekt.get(), lifecycleScope)
+    }
+    // ANZ <--
     private val displayManager by lazy { getSystemService(DISPLAY_SERVICE) as? DisplayManager }
     private val displaySyncHandler = Handler(Looper.getMainLooper())
     private var isDisplayListenerRegistered = false
@@ -1782,6 +1788,7 @@ class PlayerActivity : BaseActivity() {
         val isPreparedHandoff = viewModel.consumePreparedHandoffFileLoaded()
         viewModel.ensureTracksLoadedIfNeeded()
         viewModel.restoreIntroLength()
+        upscaling.refresh()
         // ANZ <--
         if (!isPreparedHandoff) {
             setMpvOptions()

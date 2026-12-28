@@ -51,6 +51,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState as collectFlowState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -70,7 +71,8 @@ import eu.kanade.tachiyomi.ui.player.Debanding
 import eu.kanade.tachiyomi.ui.player.PlayerActivity
 import eu.kanade.tachiyomi.ui.player.VideoFilterTheme
 import eu.kanade.tachiyomi.ui.player.VideoFilters
-import eu.kanade.tachiyomi.ui.player.applyAnime4K
+import eu.kanade.tachiyomi.ui.player.Treatment
+import eu.kanade.tachiyomi.ui.player.Upscaler
 import eu.kanade.tachiyomi.ui.player.applyDebandMode
 import eu.kanade.tachiyomi.ui.player.applyDebandSetting
 import eu.kanade.tachiyomi.ui.player.applyFilter
@@ -409,12 +411,12 @@ fun DebandCard() {
 @Composable
 fun Anime4KCard() {
     val decoderPreferences = remember { Injekt.get<DecoderPreferences>() }
-    val anime4kManager = remember { Injekt.get<Anime4KManager>() }
-    val enableAnime4K by decoderPreferences.enableAnime4K().collectAsState()
-    var isExpanded by remember { mutableStateOf(false) }
     // ANZ -->
-    val activity = LocalContext.current as? PlayerActivity
-    val mpv = activity?.viewModel?.mpv
+    val enableAnime4K by decoderPreferences.enableAnime4K().collectAsState()
+    val engine by decoderPreferences.upscaler().collectAsState()
+    val controller = (LocalContext.current as? PlayerActivity)?.upscaling
+    val stats = controller?.stats?.collectFlowState()?.value
+    var isExpanded by remember { mutableStateOf(false) }
     // ANZ <--
 
     ExpandableCard(
@@ -423,7 +425,7 @@ fun Anime4KCard() {
         title = {
             Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium)) {
                 Icon(MaterialSymbols.Rounded.Memory, null)
-                Text(stringResource(MR.strings.pref_anime4k_title))
+                Text(stringResource(AMR.strings.upscale_title))
             }
         },
         colors = panelCardsColors(),
@@ -440,7 +442,7 @@ fun Anime4KCard() {
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
-                    text = stringResource(MR.strings.pref_anime4k_title),
+                    text = stringResource(AMR.strings.upscale_title),
                     style = MaterialTheme.typography.titleMedium,
                 )
                 Switch(
@@ -448,13 +450,77 @@ fun Anime4KCard() {
                     onCheckedChange = {
                         decoderPreferences.enableAnime4K().set(it)
                         // ANZ -->
-                        applyAnime4K(mpv, decoderPreferences, anime4kManager)
+                        controller?.refresh()
                         // ANZ <--
                     },
                 )
             }
 
+            // ANZ -->
             if (enableAnime4K) {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall)) {
+                    itemsIndexed(Upscaler.entries) { _, option ->
+                        InputChip(
+                            selected = engine == option.name,
+                            onClick = {
+                                decoderPreferences.upscaler().set(option.name)
+                                controller?.refresh()
+                            },
+                            label = {
+                                Text(
+                                    when (option) {
+                                        Upscaler.AUTO -> stringResource(AMR.strings.upscale_auto)
+                                        Upscaler.ANIME4K -> "Anime4K"
+                                        Upscaler.FSR -> "FSR 1.0"
+                                        Upscaler.CAS -> "CAS"
+                                    },
+                                )
+                            },
+                        )
+                    }
+                }
+                if (engine == Upscaler.AUTO.name) {
+                    val protect by decoderPreferences.protectUpscaling().collectAsState()
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(AMR.strings.upscale_protect), modifier = Modifier.weight(1f))
+                        Switch(
+                            checked = protect,
+                            onCheckedChange = {
+                                decoderPreferences.protectUpscaling().set(it)
+                                controller?.refresh()
+                            },
+                        )
+                    }
+                }
+                if (stats != null) {
+                    val active = when (stats.treatment) {
+                        Treatment.NONE -> stringResource(AMR.strings.upscale_none)
+                        Treatment.MANUAL -> "Anime4K"
+                        Treatment.C_BALANCED -> "Anime4K C · " + stringResource(MR.strings.anime4k_quality_balanced)
+                        Treatment.C_FAST -> "Anime4K C · " + stringResource(MR.strings.anime4k_quality_fast)
+                        Treatment.FSR -> "FSR 1.0"
+                        Treatment.CAS -> "CAS"
+                    }
+                    val area = stats.area
+                    Text(active, style = MaterialTheme.typography.labelLarge)
+                    if (area.valid) {
+                        Text(
+                            "${area.width}×${area.height} → ${area.outWidth}×${area.outHeight}",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                    Text(
+                        stringResource(
+                            AMR.strings.upscale_stats,
+                            stats.fps?.let { "%.1f".format(it) } ?: "—",
+                            stats.dropped?.toString() ?: "—",
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
+            if (enableAnime4K && engine == Upscaler.ANIME4K.name) {
+                // ANZ <--
                 val anime4kMode by decoderPreferences.anime4kMode().collectAsState()
                 val anime4kQuality by decoderPreferences.anime4kQuality().collectAsState()
 
@@ -475,7 +541,7 @@ fun Anime4KCard() {
                             onClick = {
                                 decoderPreferences.anime4kMode().set(mode.name)
                                 // ANZ -->
-                                applyAnime4K(mpv, decoderPreferences, anime4kManager)
+                                controller?.refresh()
                                 // ANZ <--
                             },
                             label = { Text(mode.name.replace("_", "+")) },
@@ -504,7 +570,7 @@ fun Anime4KCard() {
                             onClick = {
                                 decoderPreferences.anime4kQuality().set(quality.name)
                                 // ANZ -->
-                                applyAnime4K(mpv, decoderPreferences, anime4kManager)
+                                controller?.refresh()
                                 // ANZ <--
                             },
                             label = { Text(label) },

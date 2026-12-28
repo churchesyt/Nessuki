@@ -10,6 +10,14 @@ Fork local de [AniZen](https://github.com/salmanbappi/AniZen) basado en 9af2dd2c
 - En el reproductor abre Subtítulos y luego Buscar subtítulos en AnimeTosho. Solo al abrir esa opción se envía el título a animetosho.net. Se puede editar la búsqueda. Elige la publicación y, si contiene una temporada, el archivo del episodio. Selecciona una pista de texto para cargarla en MPV. Los nombres de episodios y los idiomas se priorizan por coincidencias, con selección manual para evitar errores entre temporadas. Los tiempos dependen del montaje de la publicación.
 - Se aceptan ASS, SRT y VTT, incluidos adjuntos XZ. La descarga usa HTTPS, restringe los servidores de redirección, limita el tamaño y guarda la pista en caché privada. No extrae paquetes completos ni instala fuentes tipográficas.
 
+## Escalado en el reproductor
+
+En Filters → Upscaling, activa el interruptor y elige Auto, Anime4K, FSR 1.0 o CAS. La opción manual de Anime4K conserva el perfil y la calidad anteriores. CAS aplica nitidez suave sin ampliar. FSR se usa al ampliar en ambos ejes.
+
+Auto considera el lado corto del vídeo y el área de salida de MPV. Para ampliaciones superiores al 20 % usa Anime4K C Balanced hasta 480p y C Fast hasta 540p. Las demás ampliaciones de más del 5 % usan FSR. Cerca del tamaño nativo aplica CAS. Al reducir o por encima de 1080p usa el escalado normal. Con gpu-next evita Anime4K. La protección opcional baja un nivel tras tres intervalos consecutivos de dos segundos con al menos tres fotogramas perdidos por intervalo. Se reinicia al cambiar de vídeo o de dimensiones.
+
+Los shaders conservan sus licencias MIT. [FSR 1.0 para MPV](https://github.com/navik677/mpv-upscaler/blob/master/shaders/FSR.glsl) usa RCAS suavizado y [CAS de AMD](https://github.com/GPUOpen-Effects/FidelityFX-CAS/blob/master/ffx-cas/ffx_cas.h) está adaptado a la variante sin escalado.
+
 ## Compilación local
 
 Usa JDK 17 y Android SDK 36. Desde PowerShell en la raíz del proyecto ejecuta lo siguiente.

@@ -19,14 +19,11 @@ package eu.kanade.tachiyomi.ui.player
 
 import android.content.Context
 import eu.kanade.tachiyomi.ui.player.settings.DecoderPreferences
-import eu.kanade.tachiyomi.ui.player.utils.Anime4KManager
 import eu.kanade.tachiyomi.util.system.findActivity
 import eu.kanade.tachiyomi.util.system.getDisplayRefreshRate
 import eu.kanade.tachiyomi.util.system.resetRefreshRate
 import eu.kanade.tachiyomi.util.system.setTargetRefreshRate
 import `is`.xyz.mpv.MPV
-import logcat.LogPriority
-import logcat.logcat
 
 // ANZ -->
 fun applyFilter(mpv: MPV?, filter: VideoFilters, value: Int, prefs: DecoderPreferences) {
@@ -124,49 +121,6 @@ fun applyTheme(mpv: MPV?, theme: VideoFilterTheme, prefs: DecoderPreferences) {
     mpv?.setPropertyInt("deband-threshold", 32)
     mpv?.setPropertyInt("deband-range", 16)
     mpv?.setPropertyInt("deband-grain", 48)
-}
-
-fun applyAnime4K(mpv: MPV?, prefs: DecoderPreferences, manager: Anime4KManager, isInit: Boolean = false) {
-    val enabled = prefs.enableAnime4K().get()
-
-    // DEFENSIVE: Anime4K is incompatible with gpu-next in current builds
-    val gpuNext = prefs.gpuNext().get()
-    if (enabled && gpuNext) {
-        logcat("Anime4K", LogPriority.WARN) { "Anime4K is incompatible with gpu-next. Skipping." }
-        if (!isInit) mpv?.setPropertyString("glsl-shaders", "")
-        return
-    }
-
-    val mode = try {
-        Anime4KManager.Mode.valueOf(prefs.anime4kMode().get())
-    } catch (e: Exception) {
-        Anime4KManager.Mode.OFF
-    }
-    val quality = try {
-        Anime4KManager.Quality.valueOf(prefs.anime4kQuality().get())
-    } catch (e: Exception) {
-        Anime4KManager.Quality.BALANCED
-    }
-
-    // Ensure initialization happened
-    manager.initialize()
-
-    val chain = if (enabled) manager.getShaderChain(mode, quality) else ""
-    logcat("Anime4K", LogPriority.DEBUG) { "Applying Anime4K chain (enabled=$enabled): $chain" }
-
-    if (chain.isNotEmpty()) {
-        if (isInit) {
-            mpv?.setOptionString("glsl-shaders", chain)
-        } else {
-            mpv?.setPropertyString("glsl-shaders", chain)
-        }
-    } else {
-        if (isInit) {
-            mpv?.setOptionString("glsl-shaders", "")
-        } else {
-            mpv?.setPropertyString("glsl-shaders", "")
-        }
-    }
 }
 
 // ANZ -->

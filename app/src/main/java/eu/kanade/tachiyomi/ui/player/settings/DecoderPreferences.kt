@@ -20,6 +20,11 @@ class DecoderPreferences(
     fun adaptiveShaderScaling() = preferenceStore.getBoolean("pref_adaptive_shader_scaling", false)
 
     fun enableAnime4K() = preferenceStore.getBoolean("pref_enable_anime4k", false)
+    // ANZ -->
+    fun upscaler() = preferenceStore.getString("pref_upscaler", "ANIME4K")
+    fun protectUpscaling() = preferenceStore.getBoolean("pref_upscaler_protect", true)
+    // ANZ <--
+
     fun anime4kMode() = preferenceStore.getString("pref_anime4k_mode", "OFF")
     fun anime4kQuality() = preferenceStore.getString("pref_anime4k_quality", "BALANCED")
 

@@ -39,6 +39,9 @@ class Anime4KManager(private val context: Context) {
      * Initialize: copy shaders from assets to internal storage
      * This must be called and complete successfully before using getShaderChain()
      */
+    // ANZ -->
+    @Synchronized
+    // ANZ <--
     fun initialize(): Boolean {
         if (isInitialized) {
             return true
@@ -174,6 +177,14 @@ class Anime4KManager(private val context: Context) {
         // Join with colon separator
         return shaders.joinToString(":")
     }
+
+    // ANZ -->
+    internal fun mobileShader(fsr: Boolean): String {
+        if (!initialize()) return ""
+        val name = if (fsr) "Nessuki_FSR1_v1.glsl" else "Nessuki_CAS_v1.glsl"
+        return getShaderPath(name).takeIf { File(it).length() > 0 } ?: ""
+    }
+    // ANZ <--
 
     private fun getShaderPath(fileName: String): String {
         return File(shaderDir, fileName).absolutePath
