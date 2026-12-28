@@ -43,7 +43,7 @@ import eu.kanade.tachiyomi.data.comments.model.CommentEpisodeOption
 import eu.kanade.tachiyomi.data.download.DownloadCache
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.download.model.Download
-import eu.kanade.tachiyomi.data.download.parseEpisodeNumberFromDir
+import eu.kanade.tachiyomi.data.download.renamedDownload
 import eu.kanade.tachiyomi.data.track.EnhancedTracker
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.network.HttpException
@@ -1472,13 +1472,13 @@ class AnimeScreenModel(
             } else if (downloadedEpisodeDirs.isNotEmpty()) {
                 // ANZ -->
                 downloadProvider.getValidEpisodeDirNames(episode.name, episode.scanlator, episode.url).any { it in downloadedEpisodeDirs } ||
-                    // ANZ <--
-                    (
-                        episode.isRecognizedNumber &&
-                            downloadedEpisodeDirs.any { dirName ->
-                                parseEpisodeNumberFromDir(anime.ogTitle, dirName, episode.scanlator) == episode.episodeNumber
-                            }
-                        )
+                    downloadedEpisodeDirs.renamedDownload(
+                        anime.ogTitle,
+                        episode.name,
+                        episode.scanlator,
+                        episode.episodeNumber,
+                    ) { it } != null
+                // ANZ <--
             } else {
                 false
             }

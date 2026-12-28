@@ -144,15 +144,12 @@ class DownloadProvider(
         // ANZ <--
         if (exact != null) return exact
 
-        if (episodeNumber >= 0.0 && animeDir != null) {
-            val files = animeDir.listFiles().orEmpty()
-            return files.firstOrNull { file ->
-                if (!file.hasPlayableVideo()) return@firstOrNull false
-                val name = file.name ?: return@firstOrNull false
-                parseEpisodeNumberFromDir(animeTitle, name, episodeScanlator) == episodeNumber
-            }
-        }
-        return null
+        // ANZ -->
+        if (animeDir == null || episodeNumber < 0) return null
+        return animeDir.listFiles().orEmpty().asIterable()
+            .renamedDownload(animeTitle, episodeName, episodeScanlator, episodeNumber) { it.name }
+            ?.takeIf { it.hasPlayableVideo() }
+        // ANZ <--
     }
 
     /**
@@ -180,19 +177,9 @@ class DownloadProvider(
         }
         return animeDir to episodes.mapNotNull { episode ->
             // ANZ -->
-            val exact = getCandidateEpisodeNames(episode.name, episode.scanlator, episode.url) // ANZ
-                .firstNotNullOfOrNull { filesByName[it] }
+            // Deletion requires the actual episode name, including legacy naming variants.
+            exactDownload(getCandidateEpisodeNames(episode.name, episode.scanlator, episode.url), filesByName)
             // ANZ <--
-            if (exact != null) return@mapNotNull exact
-
-            if (episode.isRecognizedNumber) {
-                allFiles.firstOrNull { file ->
-                    val name = file.name ?: return@firstOrNull false
-                    parseEpisodeNumberFromDir(anime.ogTitle, name, episode.scanlator) == episode.episodeNumber
-                }
-            } else {
-                null
-            }
         }
     }
 

@@ -170,11 +170,7 @@ class DownloadCache(
                 ).any { it in snapshot }
                 if (matched) return true
 
-                if (episodeNumber >= 0.0) {
-                    return snapshot.any { dirName ->
-                        parseEpisodeNumberFromDir(animeTitle, dirName, episodeScanlator) == episodeNumber
-                    }
-                }
+                return snapshot.renamedDownload(animeTitle, episodeName, episodeScanlator, episodeNumber) { it } != null
                 // ANZ <--
             }
         }

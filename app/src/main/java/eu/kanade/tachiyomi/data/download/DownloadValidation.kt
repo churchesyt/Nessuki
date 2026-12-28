@@ -166,6 +166,51 @@ fun parseEpisodeNumberFromDir(
     name = name.replaceFirst(EPISODE_HASH_SUFFIX_REGEX, "")
     // ANZ <--
     name = name.replace(RELEASE_TAG_REGEX, " ")
+    // ANZ -->
+    explicitEpisode(name)?.let { return it }
+    if (seasonOfDownload(name) != null) return null
+    // ANZ <--
     val parsed = EpisodeRecognition.parseEpisodeNumber(animeTitle, name)
     return parsed.takeIf { it >= 0.0 }
 }
+
+// ANZ -->
+private val seasonLabel = Regex(
+    """(?i)(?<![\p{L}\d])(?:temporada|season|[st])[\s._-]*(\d+)(?!\d)""",
+)
+private val episodeLabel = Regex(
+    """(?i)(?<!\p{L})(?:episodio|episode|cap[ií]tulo|cap|ep|e)[\s._#:-]*(\d+(?:[.,]\d+)?)""",
+)
+
+private val seasonCrossEpisode = Regex("""(?i)(?<!\d)(\d{1,2})x(\d{1,3})(?!\d)""")
+
+private fun seasonOfDownload(name: String): Int? =
+    (seasonLabel.find(name) ?: seasonCrossEpisode.find(name))?.groupValues?.get(1)?.toIntOrNull()
+
+private fun explicitEpisode(name: String): Double? =
+    episodeLabel.find(name)?.groupValues?.get(1)?.replace(',', '.')?.toDoubleOrNull()
+        ?: seasonCrossEpisode.find(name)?.groupValues?.get(2)?.toDoubleOrNull()
+
+internal fun <T> exactDownload(names: Sequence<String>, files: Map<String?, T>): T? =
+    names.firstNotNullOfOrNull { files[it] }
+
+// Read-only compatibility for renamed downloads. Never use inferred numbers to delete files.
+internal fun <T> Iterable<T>.renamedDownload(
+    animeTitle: String,
+    episodeName: String,
+    scanlator: String?,
+    number: Double,
+    nameOf: (T) -> String?,
+): T? {
+    if (!number.isFinite() || number < 0) return null
+    val season = seasonOfDownload(episodeName)
+    val explicit = explicitEpisode(episodeName)
+    if (explicit != null && explicit != number) return null
+    return singleOrNull { file ->
+        val name = nameOf(file) ?: return@singleOrNull false
+        if (EPISODE_HASH_SUFFIX_REGEX.containsMatchIn(name)) return@singleOrNull false
+        val candidateSeason = seasonOfDownload(name)
+        season == candidateSeason && parseEpisodeNumberFromDir(animeTitle, name, scanlator) == number
+    }
+}
+// ANZ <--
