@@ -1529,7 +1529,7 @@ class PlayerViewModel @JvmOverloads constructor(
                     mpv.command("script-binding", "stats/display-stats-toggle")
                 }
                 mpv.command("script-binding", "stats/display-page-$page")
-            } else if (page == 0 && wasInternalPage) {
+            } else if (wasInternalPage) {
                 mpv.command("script-binding", "stats/display-stats-toggle")
             }
         }

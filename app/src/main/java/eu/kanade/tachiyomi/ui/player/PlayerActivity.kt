@@ -515,6 +515,12 @@ class PlayerActivity : BaseActivity() {
                             }
                         },
                     )
+                    // ANZ -->
+                    val statsPage by advancedPlayerPreferences.playerStatisticsPage().collectAsStatePref()
+                    if (statsPage == 6) {
+                        UpscalingOverlay(upscaling, decoderPreferences)
+                    }
+                    // ANZ <--
                     PlayerControls(
                         viewModel = viewModel,
                         castManager = castManager, // Pass the castManager instance

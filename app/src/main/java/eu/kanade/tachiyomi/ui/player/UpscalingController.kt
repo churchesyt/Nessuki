@@ -94,6 +94,24 @@ internal class UpscalingController(
         )
     }
 
+    internal fun readDiagnostics(): PlaybackDiagnostics? = session.withSession(null) { mpv ->
+        PlaybackDiagnostics(
+            area = mpv.videoArea(),
+            fps = mpv.getPropertyDouble("estimated-vf-fps")?.takeIf { it > 0 }
+                ?: mpv.getPropertyDouble("container-fps"),
+            hz = mpv.getPropertyDouble("display-fps")?.takeIf { it > 0 }
+                ?: mpv.getPropertyDouble("estimated-display-fps"),
+            dropped = mpv.getPropertyInt("frame-drop-count"),
+            decoderDrops = mpv.getPropertyInt("decoder-frame-drop-count"),
+            interpolating = mpv.getPropertyBoolean("interpolation"),
+            synced = mpv.getPropertyBoolean("display-sync-active"),
+            filter = mpv.getPropertyString("tscale"),
+            speed = mpv.getPropertyDouble("speed"),
+            highRate = mpv.isHighRateVideo(),
+            decoder = mpv.getPropertyString("hwdec-current"),
+        )
+    }
+
     private fun MPV.videoArea(): VideoArea {
         fun dim(key: String) = getPropertyInt("osd-dimensions/$key") ?: 0
         val rotated = (getPropertyInt("video-params/rotate") ?: 0) % 180 != 0

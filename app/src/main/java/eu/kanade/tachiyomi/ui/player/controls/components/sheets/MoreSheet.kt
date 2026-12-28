@@ -193,24 +193,26 @@ fun MoreSheet(
             ) {
                 items(
                     // ANZ -->
-                    count = 6,
+                    count = 7,
                     // ANZ <--
                     key = { "ms-stats-page-$it" },
                 ) { page ->
                     FilterChip(
                         label = {
+                            // ANZ -->
+                            val label = if (page == 0) {
+                                stringResource(MR.strings.player_sheets_tracks_off)
+                            } else {
+                                stringResource(MR.strings.player_sheets_stats_page_chip, page)
+                            }
                             Text(
-                                stringResource(
-                                    if (page ==
-                                        0
-                                    ) {
-                                        MR.strings.player_sheets_tracks_off
-                                    } else {
-                                        MR.strings.player_sheets_stats_page_chip
-                                    },
-                                    page,
-                                ),
+                                if (page == 6) {
+                                    label + " · " + stringResource(tachiyomi.i18n.ank.AMR.strings.upscale_title)
+                                } else {
+                                    label
+                                },
                             )
+                            // ANZ <--
                         },
                         onClick = {
                             // ANZ -->
@@ -220,7 +222,7 @@ fun MoreSheet(
                             // ANZ <--
                         },
                         // ANZ -->
-                        selected = statisticsPage == page || (page == 0 && statisticsPage !in 1..5),
+                        selected = statisticsPage == page || (page == 0 && statisticsPage !in 1..6),
                         // ANZ <--
                     )
                 }

@@ -475,4 +475,14 @@
     <string name="upscale_protect">Reduce processing when frames keep dropping</string>
     <string name="upscale_stats">Video FPS %1$s · Dropped frames %2$s</string>
     <!-- ANZ -->
+    <!-- ANZ -->
+    <string name="upscale_page_drops">Drops · Decoder %1$s · Renderer %2$s</string>
+    <string name="upscale_page_guard">Frame protection</string>
+    <string name="upscale_page_motion">Interpolation</string>
+    <string name="upscale_page_sync">Display sync</string>
+    <string name="upscale_page_speed">Bypassed at high speed</string>
+    <string name="upscale_page_rate">Bypassed for high FPS</string>
+    <string name="upscale_page_on">On</string>
+    <string name="upscale_page_off">Off</string>
+    <!-- ANZ -->
 </resources>
