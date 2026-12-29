@@ -70,8 +70,8 @@ android {
         // ANZ <--
 
         // ANZ -->
-        versionCode = 740
-        versionName = "1.0.10"
+        versionCode = 741
+        versionName = "1.0.11"
         // ANZ <--
 
         manifestPlaceholders["author"] = "@salmanbappi"
