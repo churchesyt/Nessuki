@@ -18,6 +18,14 @@ Auto considera el lado corto del vídeo y el área de salida de MPV. Para amplia
 
 Los shaders conservan sus licencias MIT. [FSR 1.0 para MPV](https://github.com/navik677/mpv-upscaler/blob/master/shaders/FSR.glsl) usa RCAS suavizado y [CAS de AMD](https://github.com/GPUOpen-Effects/FidelityFX-CAS/blob/master/ffx-cas/ffx_cas.h) está adaptado a la variante sin escalado.
 
+## Samsung y DLNA
+
+En el reproductor abre Cast y elige el dispositivo identificado con DLNA. Si el router filtra SSDP, usa TV by IP con la IPv4 privada del televisor en la misma subred. Google Cast sigue disponible. Screen Cast abre el selector de Android cuando el sistema lo ofrece.
+
+El reproductor envía al televisor el vídeo seleccionado y ofrece el SRT externo seleccionado al conectar. Para probar usa un MP4 local H.264/AAC. También se admiten enlaces HTTP directos con soporte de rangos sin redirecciones. La reproducción depende del contenedor, del códec y de las funciones del televisor. Los manifiestos adaptativos y las pistas incrustadas no se convierten. Los controles de pausa y salto usan AVTransport. El volumen usa RenderingControl. El progreso confirmado se guarda mediante el historial habitual. Para desconectar elige Stop casting. Cambiar de archivo o cerrar el reproductor termina la sesión.
+
+El servidor escucha en la interfaz local, genera rutas aleatorias por sesión y solo acepta la IP del dispositivo elegido. DLNA funciona sobre HTTP sin cifrar. Úsalo en una red privada de confianza. Para comprobar la descripción y el estado sin reproducir contenido, define NESSUKI_RENDERER_IP en el entorno y ejecuta DlnaProtocolTest. La prueba de red se omite sin esa variable.
+
 ## Compilación local
 
 Usa JDK 17 y Android SDK 36. Desde PowerShell en la raíz del proyecto ejecuta lo siguiente.

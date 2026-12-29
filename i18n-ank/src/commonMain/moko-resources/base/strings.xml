@@ -485,4 +485,17 @@
     <string name="upscale_page_on">On</string>
     <string name="upscale_page_off">Off</string>
     <!-- ANZ -->
+    <!-- ANZ -->
+    <string name="tv_manual">TV by IP</string>
+    <string name="tv_retry">Rescan</string>
+    <string name="tv_find">Find TV</string>
+    <string name="tv_mirror">Screen Cast</string>
+    <string name="tv_search">Searching for DLNA TVs…</string>
+    <string name="tv_missing">No compatible DLNA TV found. Check Wi-Fi or enter the TV IP.</string>
+    <string name="tv_disconnect">Stop casting</string>
+    <string name="tv_volume">TV volume</string>
+    <string name="tv_failure">TV did not accept the command or the connection was lost.</string>
+    <string name="tv_seek_error">The TV refused the seek for this video.</string>
+    <string name="tv_unsupported">Cannot stream this source directly. Try a downloaded MP4 or MKV.</string>
+    <!-- ANZ -->
 </resources>

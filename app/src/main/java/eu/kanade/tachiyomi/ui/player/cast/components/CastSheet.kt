@@ -45,13 +45,18 @@ fun CastSheet(
     viewModel: PlayerViewModel,
     onDismissRequest: () -> Unit,
 ) {
+    // ANZ -->
+    val dlna by viewModel.dlna.state.collectAsState()
+    // ANZ <--
     val devices by castManager.availableDevices.collectAsState()
     val castState by castManager.castState.collectAsState()
     var showQualityDialog by remember { mutableStateOf(false) }
     var showPlayerDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
-        castManager.startDeviceDiscovery()
+        // ANZ -->
+        if (dlna == null) castManager.startDeviceDiscovery()
+        // ANZ <--
     }
 
     LaunchedEffect(castState) {
@@ -77,8 +82,13 @@ fun CastSheet(
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.padding(bottom = 8.dp),
                 )
-                LazyColumn(
+                // ANZ -->
+                if (castState != CastManager.CastState.CONNECTED || dlna != null) {
+                    eu.kanade.tachiyomi.ui.player.cast.dlna.TvPicker(viewModel.dlna, onDismissRequest)
+                }
+                if (dlna == null && devices.isNotEmpty()) LazyColumn(
                     modifier = Modifier.height(120.dp),
+                    // ANZ <--
                 ) {
                     itemsIndexed(
                         items = devices,

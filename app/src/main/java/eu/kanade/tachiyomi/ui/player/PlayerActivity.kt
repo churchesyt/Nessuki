@@ -516,6 +516,8 @@ class PlayerActivity : BaseActivity() {
                         },
                     )
                     // ANZ -->
+                    val remoteTv by viewModel.dlna.state.collectAsState()
+                    remoteTv?.let { eu.kanade.tachiyomi.ui.player.cast.dlna.TvBackdrop(it) }
                     val statsPage by advancedPlayerPreferences.playerStatisticsPage().collectAsStatePref()
                     if (statsPage == 6) {
                         UpscalingOverlay(upscaling, decoderPreferences)

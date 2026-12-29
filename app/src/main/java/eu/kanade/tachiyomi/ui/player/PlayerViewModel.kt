@@ -388,8 +388,17 @@ class PlayerViewModel @JvmOverloads constructor(
     private val _primaryButton = MutableStateFlow<CustomButton?>(null)
     val primaryButton = _primaryButton.asStateFlow()
 
-    val paused: kotlinx.coroutines.flow.StateFlow<Boolean?> = mpv.propFlow<Boolean>("pause")
-    val pos: kotlinx.coroutines.flow.StateFlow<Int?> = mpv.propFlow<Int>("time-pos")
+    // ANZ -->
+    internal val dlna = eu.kanade.tachiyomi.ui.player.cast.dlna.DlnaSession(context, this, viewModelScope)
+    private val localPause = mpv.propFlow<Boolean>("pause")
+    private val localPosition = mpv.propFlow<Int>("time-pos")
+    val paused = localPause.combine(dlna.state) { local, remote ->
+        remote?.let { !it.playing } ?: local
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, localPause.value)
+    val pos = localPosition.combine(dlna.state) { local, remote ->
+        remote?.position ?: local
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, localPosition.value)
+    // ANZ <--
     val duration: kotlinx.coroutines.flow.StateFlow<Int?> = mpv.propFlow<Int>("duration")
 
     // ANZ -->
@@ -1486,6 +1495,9 @@ class PlayerViewModel @JvmOverloads constructor(
 
     fun pauseUnpause() {
         // ANZ -->
+        if (dlna.active) return dlna.toggle()
+        // ANZ <--
+        // ANZ -->
         runMpvAsync {
             handlePlayPress(
                 ended = mpv.getPropertyBoolean("eof-reached") == true,
@@ -1501,6 +1513,9 @@ class PlayerViewModel @JvmOverloads constructor(
         runMpvAsync { mpv.setPropertyBoolean("pause", true) }
     }
     fun unpause() {
+        // ANZ -->
+        if (dlna.active) return
+        // ANZ <--
         runMpvAsync { mpv.setPropertyBoolean("pause", false) }
     }
 
@@ -1643,12 +1658,18 @@ class PlayerViewModel @JvmOverloads constructor(
 
     // ANZ -->
     fun seekBy(offset: Int, precise: Boolean = false) {
+        // ANZ -->
+        if (dlna.active) return dlna.seek((pos.value ?: 0) + offset)
+        // ANZ <--
         runMpvAsync {
             mpv.command("seek", offset.toString(), if (precise) "relative+exact" else "relative")
         }
     }
 
     fun seekTo(position: Int, precise: Boolean = true) {
+        // ANZ -->
+        if (dlna.active) return dlna.seek(position)
+        // ANZ <--
         runMpvAsync {
             if (position !in 0..(mpv.getPropertyInt("duration") ?: 0)) return@runMpvAsync
             mpv.command("seek", position.toString(), if (precise) "absolute" else "absolute+keyframes")
@@ -1671,6 +1692,9 @@ class PlayerViewModel @JvmOverloads constructor(
 
     val maxVolume = audioManager.getMaxVolume()
     fun changeVolumeBy(change: Int) {
+        // ANZ -->
+        if (dlna.active) return dlna.volume(change, relative = true)
+        // ANZ <--
         // ANZ -->
         val mpvVolume = session.withSession(null) { it.getPropertyInt("volume") }
         // ANZ <--
@@ -1703,6 +1727,9 @@ class PlayerViewModel @JvmOverloads constructor(
 
     // ANZ -->
     fun setVolume(percent: Float) {
+        // ANZ -->
+        if (dlna.active) return dlna.volume(percent.toInt())
+        // ANZ <--
         val boostCap = (volumeBoostCap ?: audioPreferences.volumeBoostCap().get()).toFloat()
         val totalMax = 100f + boostCap
         val clamped = percent.coerceIn(0f, totalMax)
@@ -2037,6 +2064,9 @@ class PlayerViewModel @JvmOverloads constructor(
     }
 
     override fun onCleared() {
+        // ANZ -->
+        dlna.disconnect()
+        // ANZ <--
         if (currentEpisode.value != null) {
             saveWatchingProgress(currentEpisode.value!!)
             episodeToDownload?.let {

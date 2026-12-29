@@ -137,7 +137,9 @@ fun RenderPlayerButton(
         PlayerButton.Cast -> {
             if (viewModel.playerPreferences.enableCast().get()) {
                 CastButton(
-                    castState = castState,
+                    // ANZ -->
+                    castState = if (viewModel.dlna.state.collectAsState().value != null) CastManager.CastState.CONNECTED else castState,
+                    // ANZ <--
                     onClick = onCastClick,
                     modifier = Modifier.padding(horizontal = MaterialTheme.padding.mediumSmall),
                 )
