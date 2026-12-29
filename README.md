@@ -1,48 +1,140 @@
-# Nessuki
+<p align="center">
+  <img src="docs/nessuki.svg" width="136" height="136" alt="Logo de Nessuki">
+</p>
 
-Cliente Android para organizar tu biblioteca y reproducir anime. Derivado de [AniZen 0.6.3](https://github.com/salmanbappi/AniZen/tree/9af2dd2ce), con cambios propios para el reproductor, las descargas y las búsquedas.
+<h1 align="center">Nessuki</h1>
 
-## Funciones de Nessuki
+<p align="center">
+  Organiza tus series, reproduce tus propios vídeos y continúa en la TV desde tu Android.
+</p>
 
-- Búsqueda por categorías que oculta pestañas sin resultados y recupera la selección al salir.
-- Acceso al catálogo desde la fuente de cada serie.
-- Reindexado de descargas desde el menú de Biblioteca y compatibilidad con 1DM y ADM.
-- Búsqueda de subtítulos de AnimeTosho desde el reproductor.
-- Actualizaciones de biblioteca que esperan a que las extensiones estén disponibles.
+<p align="center">
+  <a href="https://github.com/churchesyt/Nessuki/releases/latest"><strong>Descargar el último APK</strong></a>
+  · <a href="https://github.com/churchesyt/Nessuki/releases">Historial de versiones</a>
+  · <a href="https://github.com/churchesyt/Nessuki/issues">Reportar un problema</a>
+</p>
+
+<p align="center">
+  Android 8.0 o posterior · Basado en <a href="https://github.com/salmanbappi/AniZen">AniZen</a> · <a href="LICENSE">Apache 2.0</a>
+</p>
+
+Nessuki reúne en una biblioteca las series de tus fuentes y los vídeos que guardas en el dispositivo. Puedes crear una ficha antes de tener los capítulos, ver cuáles te faltan y añadirlos a medida que los consigues. El reproductor recuerda los subtítulos externos de cada episodio y permite controlar televisores compatibles desde el celular.
+
+[Instalación](#instalación) · [Biblioteca](#biblioteca) · [Descargas](#descargas) · [Reproductor](#reproductor) · [Televisión](#televisión) · [Respaldos](#respaldos) · [Créditos](#créditos)
+
+## Instalación
+
+1. Abre [la última versión de Nessuki](https://github.com/churchesyt/Nessuki/releases/latest) y despliega **Assets**.
+2. Descarga el APK **arm64-v8a** para la mayoría de los celulares actuales. Si desconoces la arquitectura de tu dispositivo, elige **universal**. También hay compilaciones para `armeabi-v7a`, `x86` y `x86_64`.
+3. Abre el APK. Si Android lo solicita, autoriza la instalación desde el navegador o gestor de archivos que estés usando.
+4. Al iniciar, elige la carpeta de almacenamiento. Puedes empezar con una entrada local o configurar tus fuentes desde **Explorar → Extensiones**.
+
+Para actualizar, entra en **Acerca de → Check for new updates**. Si hay una versión compatible, Nessuki descarga el APK y Android te pide confirmar la instalación. En cada publicación encontrarás `SHA256SUMS.txt` para verificar los archivos.
+
+## Biblioteca
+
+| Quiero… | Cómo hacerlo |
+|---|---|
+| Encontrar una serie sin perder mis categorías | Busca desde la biblioteca. Se ocultan las pestañas sin coincidencias y al salir se recupera la selección anterior. |
+| Ver qué puedo reproducir sin conexión | Activa **Downloaded** o el modo global de solo descargados. Las categorías vacías se ocultan mientras dure el filtro y conservan su orden. |
+| Explorar el catálogo de una fuente | Toca el nombre de la fuente en la ficha de la serie. |
+| Cambiar de fuente | En la búsqueda de migración puedes limitar los resultados a las extensiones fijadas. Mantén pulsada una serie para consultar su ficha o tócala una vez para elegirla. |
+| Revisar actualizaciones fallidas | Abre **Library update errors**. Al actualizar una serie correctamente se retira su error anterior. |
+
+### Crea una serie con tus propios archivos
+
+En **Biblioteca → ⋮ → Create local entry**, añade título y portada. Puedes completar la ficha con autor, estudio, géneros, descripción, estado, títulos alternativos, formato, temporada, año y valoración.
+
+Si indicas el total de episodios, puedes asignarles títulos y fechas de emisión. Los que aún no tienen vídeo aparecen como **Pending download**. Toca un episodio pendiente para importar un vídeo del dispositivo o pegar un enlace HTTPS directo. Si el enlace abre una página de un proveedor, descarga primero el archivo e impórtalo después. También puedes copiar los vídeos numerados en la carpeta `localanime` que indica la ficha y actualizarla.
+
+Por ejemplo, para una serie de cuatro capítulos con dos vídeos disponibles, esta sería la estructura de la carpeta.
+
+```text
+localanime/
+└── Mi serie/
+    ├── 01.mp4
+    └── 03.mkv
+```
+
+Los episodios 2 y 4 seguirán pendientes. Conserva la carpeta si cambias de dispositivo, ya que contiene tus archivos locales.
+
+## Descargas
+
+- **Descargador externo.** Puedes elegir 1DM, 1DM+ o ADM según las aplicaciones instaladas. Nessuki también puede entregar enlaces magnet de Torrentio a un gestor compatible. Los enlaces temporales que dependen del servidor de una extensión pueden requerir el descargador interno.
+- **Archivos añadidos a mano.** En una serie de una fuente, abre el menú del episodio y elige **Create episode folder**. Copia allí el vídeo. Puedes eliminar una carpeta vacía desde **Delete**.
+- **Reindexado.** Si copiaste o moviste archivos fuera de la app, pulsa **Biblioteca → ⋮ → Reindex downloads** para actualizar el índice.
+- **Identificación de capítulos.** Nessuki distingue temporada y episodio en nombres como `T1 - Episodio 2`, `S01E02` y `1x02`. El borrado exige un nombre válido para ese capítulo. Una coincidencia aproximada por número no autoriza a eliminar un archivo.
+
+## Reproductor
+
+### Subtítulos, intros y controles
+
+- Abre **Subtítulos** para importar un archivo o buscar en **AnimeTosho** y **Subtitle Cat**. La búsqueda de AnimeTosho tiene en cuenta la temporada y el episodio, incluidos los paquetes de varios capítulos.
+- Las pistas externas se guardan por episodio. Para mantener los subtítulos visibles al estirar la imagen, activa **Keep subtitles on screen when zooming**. Algunos letreros con posición fija en formato ASS pueden quedar recortados.
+- Los capítulos del vídeo llamados `Intro`, `Opening` u `OP` tienen prioridad. El salto termina al comenzar el capítulo siguiente. Si falta una intro válida, puedes usar **AniSkip** con la serie vinculada a MyAnimeList o AniList.
+- Al abrir el menú de captura con una pulsación larga, el vídeo se pausa. En imagen en imagen, los saltos respetan el intervalo configurado para el doble toque. Al terminar un episodio, pulsa reproducir para verlo desde el principio.
+
+### Escalado automático y fluidez
+
+En **Filters → Upscaling** puedes elegir **Auto**, **Anime4K**, **FSR 1.0** o **CAS**. Auto compara la resolución del vídeo con el espacio que ocupa en la pantalla. Esta es la selección habitual al reproducir en un área de 1920 × 1080 con el renderizador estándar.
+
+| Vídeo de origen | Selección automática |
+|---|---|
+| 360p–480p | Anime4K C · Balanced |
+| 540p | Anime4K C · Fast |
+| 720p | FSR 1.0 |
+| 1080p | CAS, nitidez suave a tamaño nativo |
+| Superior a 1080p | Reducción convencional |
+
+La protección opcional reduce el procesamiento si se pierden fotogramas de forma sostenida. **Smooth Motion** usa la interpolación temporal de MPV para suavizar el movimiento. El reproductor puede suspenderla a velocidades altas o con vídeos exigentes.
+
+Para comprobar qué está funcionando, abre **Default statistics page → Page 6 · Upscaling**. Verás el filtro elegido, la resolución de entrada y salida, los FPS del vídeo, la frecuencia de pantalla, el decodificador, los fotogramas perdidos y el estado de la interpolación.
+
+## Televisión
+
+Nessuki conserva **Google Cast** y añade **DLNA/UPnP AV** al selector del reproductor. La integración DLNA se probó con un Samsung Crystal UHD BU8200 con Tizen.
+
+1. Conecta el celular y la TV a la misma red local de confianza.
+2. Abre un vídeo y selecciona el SRT externo antes de transmitir si quieres enviarlo al televisor.
+3. Pulsa **Cast** y elige el equipo identificado como **DLNA**. Si no aparece, usa **TV by IP** con la dirección local del televisor.
+4. Usa el reproductor para pausar, avanzar, retroceder o ajustar el volumen. El progreso se guarda en el historial. Para finalizar, elige **Stop casting**.
+
+La reproducción directa depende de los formatos y controles que acepte la TV. Para empezar, prueba un MP4 local con vídeo H.264 y audio AAC. También se admiten enlaces directos compatibles con peticiones de rango. Para HLS o DASH, utiliza una descarga local compatible.
+
+Durante la sesión, el celular sirve el vídeo por HTTP local mediante una ruta temporal restringida a la IP del televisor. Mantén abierto el reproductor. Si Android ofrece duplicación de pantalla, **Screen Cast** abre el selector del sistema.
+
+## Respaldos
+
+La sincronización de Google Drive y la copia de seguridad tienen funciones distintas.
+
+| Archivo | Para qué sirve |
+|---|---|
+| `.proto.gz` en el espacio privado de la aplicación | Mantiene los datos de sincronización entre instalaciones. |
+| `Nessuki-backup.tachibk` en **Mi unidad** | Permite descargar y restaurar el último respaldo automático válido. Se actualiza la misma copia después de sincronizar. |
+
+Activa los respaldos automáticos y revisa qué datos incluyes. Si todavía no hay un respaldo válido o falla la subida, se conserva la copia visible anterior. Guarda tus vídeos por separado.
+
+> **Privacidad.** Si incluyes el seguimiento de series, el respaldo automático puede contener tokens y credenciales de tus trackers. Mantén el archivo privado y evita adjuntarlo a reportes de errores.
 
 ## Desarrollo
 
-Requiere JDK 17, Android SDK 36 y el NDK solicitado por Gradle. En Windows usa PowerShell desde la raíz del repositorio.
+La versión oficial usa `app.nessuki` y la de pruebas `app.nessuki.dev`. Pueden instalarse juntas y mantienen datos internos independientes.
 
-```powershell
-$env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
-.\gradlew.bat :app:assembleDebug :app:testDebugUnitTest "-Pandroid.injected.build.abi=arm64-v8a"
-```
+- [Compilación local, pruebas y notas de integración](NESSUKI.md)
+- [Firma y publicación de APK](docs/PUBLICACION.md)
+- [Código fuente y cambios recientes](https://github.com/churchesyt/Nessuki/commits/main/)
 
-La aplicación de desarrollo usa `app.nessuki.dev`. La de distribución usa `app.nessuki`. El historial público comienza con una copia limpia de la versión 0.6.3-5012.
+Para [reportar un problema](https://github.com/churchesyt/Nessuki/issues), incluye la versión de Nessuki, el modelo del dispositivo, la versión de Android y los pasos para reproducirlo. Oculta cookies, tokens y enlaces privados.
 
-## Firma y publicación
+## Créditos
 
-En **Settings → Secrets and variables → Actions**, crea los secretos de repositorio `SIGNING_KEYSTORE_BASE64`, `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS` y `SIGNING_KEY_PASSWORD`. Guarda tu archivo de firma y una copia de seguridad fuera del repositorio. Base64 no cifra su contenido.
+Nessuki es un fork mantenido por [churchesyt](https://github.com/churchesyt) a partir de [AniZen](https://github.com/salmanbappi/AniZen), de [salmanbappi](https://github.com/salmanbappi). Agradecemos el trabajo de sus colaboradores y de los proyectos que hicieron posible esta base.
 
-En **Actions → Nessuki Release → Run workflow**, selecciona `main` y deja vacío `reuse_run`. El flujo compila, verifica la firma y publica los APK y sus sumas SHA-256 en [Releases](https://github.com/churchesyt/Nessuki/releases). Para publicar una compilación anterior que todavía tenga su artefacto disponible, introduce su ID de ejecución en `reuse_run`. La etiqueta utiliza la versión del APK y el número de compilación original.
+| Área | Proyectos y colaboradores |
+|---|---|
+| Cliente Android y biblioteca | [Anikku](https://github.com/komikku-app/anikku), [Aniyomi](https://github.com/aniyomiorg/aniyomi), [Komikku](https://github.com/komikku-app/komikku), [Mihon](https://github.com/mihonapp/mihon) y [Tachiyomi](https://github.com/tachiyomiorg) |
+| Reproducción e interfaz | [mpv](https://github.com/mpv-player/mpv), [FFmpeg](https://ffmpeg.org/), [mpvKt](https://github.com/abdallahmehiz/mpvKt) y [mpvEx](https://github.com/marlboro-advance/mpvEx) |
+| Imagen y escalado | [Anime4K](https://github.com/bloc97/Anime4K) de bloc97, [FidelityFX CAS](https://github.com/GPUOpen-Effects/FidelityFX-CAS) de AMD y [adaptación de FSR 1.0 para MPV](https://github.com/navik677/mpv-upscaler) |
+| Subtítulos e intros | [AnimeTosho](https://animetosho.net/), [Subtitle Cat](https://www.subtitlecat.com/) y [AniSkip](https://github.com/aniskip/aniskip-extension) |
 
-Para firmar localmente se usa `app/nessuki.jks` y las tres variables de firma o un archivo local `signing.properties`.
-
-## Integraciones opcionales
-
-Google Drive requiere una configuración OAuth propia en `app/src/main/assets/client_secrets.json`. Para los demás servicios, configura las variables correspondientes en tu entorno o en el archivo personal de Gradle.
-
-- `NESSUKI_KLIPY_API_KEY`
-- `NESSUKI_COMMENTS_APP_AUTH_KEY`
-- `NESSUKI_BANGUMI_CLIENT_SECRET`
-- `NESSUKI_SHIKIMORI_CLIENT_SECRET`
-- `NESSUKI_SIMKL_CLIENT_SECRET`
-- `NESSUKI_TRAKT_CLIENT_SECRET`
-- `NESSUKI_KITSU_CLIENT_SECRET`
-
-Los valores incluidos en un APK son recuperables. Usa solo credenciales aptas para clientes Android y registra los identificadores OAuth y redirecciones propios de tu aplicación. Nunca incluyas claves privadas de servidor.
-
-## Créditos y licencia
-
-Basado en [AniZen de salmanbappi](https://github.com/salmanbappi/AniZen), [Anikku](https://github.com/komikku-app/anikku), [Aniyomi](https://github.com/aniyomiorg/aniyomi) y sus colaboradores. Incluye integraciones de [Anime4K](https://github.com/bloc97/Anime4K) y [mpvEx](https://github.com/marlboro-advance/mpvEx). Se conserva la [licencia Apache 2.0](LICENSE) y las atribuciones originales.
+Nessuki se distribuye bajo la [licencia Apache 2.0](LICENSE). Las bibliotecas y los shaders de terceros conservan sus respectivas licencias y atribuciones.
